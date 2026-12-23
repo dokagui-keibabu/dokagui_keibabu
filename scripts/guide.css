@@ -1,0 +1,59 @@
+/* Source for courses.css. Diagram rules come from course_tb.html. */
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f5;color:#1b3039;font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;overflow-wrap:anywhere}
+.wrap{width:min(92%,840px);margin:auto}
+header{background:#102a35;color:white;padding:36px 0 30px}
+header small{color:#9bdacf;font-weight:700;letter-spacing:.12em;font-size:12px}
+h1{font-size:clamp(23px,4vw,34px);line-height:1.5;margin:8px 0 0;text-wrap:balance}
+nav{background:white;border-bottom:1px solid #d6e4e2}
+nav div{display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 0}
+a{color:#116f69;text-underline-offset:3px}
+nav a,.card,.action,.next{text-decoration:none;font-weight:700}
+nav a{font-size:14px;padding:4px 0}
+a:hover{text-decoration:underline}
+main.wrap{padding:22px 0}
+section{background:white;padding:clamp(16px,3vw,26px);margin:0 0 16px;border:1px solid #d6e4e2;border-radius:15px}
+h2,h3{line-height:1.55;color:#164f49;margin:0 0 10px}
+h2{font-size:21px}
+h3{font-size:17px}
+p{margin:10px 0}
+p:last-child{margin-bottom:0}
+.lead{border-top:4px solid #116f69;background:#eaf6f2}
+.lead p:first-of-type,.race-essence{font-weight:700}
+.card,.research-card{display:block;background:#f7fbfa;border:1px solid #dce8e4;border-radius:12px;padding:16px;margin-top:14px}
+.card:hover{background:#eaf6f2;text-decoration:none}
+.card p{font-weight:400;color:#1b3039;font-size:15px;margin:0}
+.card small{font-size:13px}
+.research-source,.muted,footer,.coursepoint a{font-size:14px;color:#536b72}
+.research-source a+a{margin-left:1em}
+.table-wrap{overflow-x:auto}
+.research-card p{font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:9px 6px;vertical-align:top;border-bottom:1px solid #dce8e4}
+th{color:#164f49}
+.facts{margin:16px 0}
+.facts th{width:44%;background:#f2f7f6}
+.structure-bias th{width:4em}
+.structure-bias td b{color:#116f69}
+.nagoya-times{white-space:nowrap}
+.coursepoint{border-top:1px solid #dce8e4;padding-top:15px;margin-top:15px}
+.coursepoint>b{display:block;color:#15544d;margin-bottom:4px}
+.reports a,.next{display:block;padding:9px 0}
+.action{display:block;background:#116f69;border-radius:10px;color:white;text-align:center;padding:12px;margin:18px 0 6px}
+footer{padding-bottom:30px}
+@media(max-width:540px){
+ body{font-size:15px}
+ header{padding:24px 0}
+ h2{font-size:19px}
+ .research-card,.card{padding:12px}
+ section .course-map{padding:9px;margin-inline:-8px}
+ section .course-map h3{font-size:15px}
+ h1{font-size:21px}
+ h1 span{display:block;font-size:17px;margin-top:4px;color:#d2ede8}
+}
+summary{cursor:pointer;font-weight:700;color:#116f69}
+.stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #d6e4e2}
+.research-scroll{overflow-x:auto}
+.research-table{white-space:nowrap}
+section>.coursepoint:first-child{border:0;padding:0;margin:0}
+.course-map svg text{text-rendering:geometricPrecision}
