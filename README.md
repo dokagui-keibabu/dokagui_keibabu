@@ -4,6 +4,8 @@
 
 GitHub Pages は従来どおり main のルートを公開します。静的ページは開発時に生成してコミットします。公開サーバーで Python やブラウザーを実行する必要はありません。
 
+公開前に [編集方針](AGENTS.md) を確認してください。レポートの冒頭と出典欄は [本文テンプレート](scripts/report-template.html) を参照します。旧版ツール・配布ZIP・開発用資料は `_config.yml` で公開対象から除外します。
+
 ### 初回準備
 
 Python 3.10 以上と Playwright を使います。システムの `chromium` があればそれを優先し、なければ Playwright の Chromium を使います。
@@ -18,13 +20,14 @@ python -m playwright install chromium
 1. 最新の main から作業ブランチを作成します。
 2. `race-context.js` の `RaceContext.courses` で既存キーを維持し、表示名・短文を管理します。新規キーは競馬場の英字名と距離をつなげ、表示名は「中山 芝2000m（内回り）」のように競馬場名の後に半角空白を入れます。
 3. `course_tb.html` のコース選択、基本構造、図または公式リンク、START_APPROACH、COURSE_RESEARCH、定性評価がある場合の structureRows、RACE_OPTIONS と公開済みの RACE_REPORTS を更新します。既存のツールでコース単独の指定ができることを確認します。解説の URL は同ファイルの courseGuide がキーと馬場種別から決めます。
-4. 新規コースは `scripts/generate_courses.py` の QUESTIONS に読者向けの問いを一文追加します。数値・研究本文はツールにだけ記入します。レポートを公開する場合は `research.html` の一覧にも登録し、該当レポートから解説へリンクします。
+4. 新規コースは `scripts/generate_courses.py` の QUESTIONS に読者向けの問い、OVERVIEWS に原本に基づく3点の要約を追加します。数値・研究本文はツールにだけ記入します。レポートを公開する場合は `research.html` の一覧にも登録し、該当レポートから解説へリンクします。
 5. リポジトリ直下で下記を実行します。生成物を手で編集せず、原本かテンプレートを修正して再生成します。
 
 ```sh
 python scripts/generate_courses.py
 python scripts/generate_courses.py --check
-python tests/course_guides.py
+python -B tests/course_guides.py
+python -B tests/publication.py
 node --test tests/pace-ratings.test.cjs
 ```
 

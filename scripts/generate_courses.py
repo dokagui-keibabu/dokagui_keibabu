@@ -29,6 +29,65 @@ QUESTIONS = {
 }
 
 
+# Editorial summaries of the existing course analysis. No race or daily inputs.
+# Each entry covers draw, running style / position, and the required abilities.
+OVERVIEWS = {
+    'kyoto1600': (
+        '内枠は距離を節約できる半面、4角出口で前が塞がるリスクがある。',
+        '先行馬は下りで脚を使いすぎず、差し馬は直線に向くまでに進路を確保したい。',
+        '下りから加速し、平坦な直線で脚を持続する力。'),
+    'kyoto3200': (
+        '内枠から内を通れば距離を節約できる。外を回り続けると距離を余分に走る。',
+        '逃げ・先行は序盤の消耗、差しは2周目の坂で動き出す位置に注目。',
+        '道中の折り合いと、坂を2度越えても長く脚を使えるスタミナ。'),
+    'hanshin1600': (
+        '内枠は距離を節約しやすいが、馬群が詰まると進路が狭まる。外は距離損に注意。',
+        '先行は坂までの余力、差しは大きなコーナーで加速できる位置が鍵。',
+        '緩みからの瞬発力と、長い直線の急坂でも失速を抑える力。'),
+    'tokyo2400': (
+        '内枠から距離を節約できると有利。外枠からは進路の自由と距離損を比べる。',
+        '先行馬は坂まで脚を残せるか。差し馬は前との差と仕掛ける位置が鍵。',
+        '巡航力と、直線の坂を越えても末脚を持続する力。'),
+    'urawa2000': (
+        '内枠は小回りで距離を節約しやすいが、包まれるリスクもある。外は距離損に注意。',
+        '逃げ・先行は短い直線で位置の利がある。中団以降は勝負所で進出できるか。',
+        '小回りをこなし、位置を上げてからも脚を持続する力。'),
+    'sonoda1400': (
+        '内枠から内を取れればやや有利。外を回り続けると距離損がある。',
+        '直線が短く逃げ・先行に位置の利。後方から直線だけで差すのは難しい。',
+        '小回りでのコーナリングと、勝負所で早めに進出する力。'),
+    'nagoya2000': (
+        '内枠から内を通ればやや有利。6回の旋回で外を回ると距離損が積み重なる。',
+        '逃げ・先行は位置を生かしやすい。中団以降は短い直線に向く前に動けるか。',
+        '道中の折り合い、コーナリングと長く脚を使う力。'),
+    'chukyo1800': (
+        '内枠は距離を節約しやすいが、砂被りや包まれるリスクがある。外は距離損に注意。',
+        '先行は好位で脚を残せるか。差しは下りで加速できる進路が鍵。',
+        '高速で追走し、コーナーから直線の急坂まで脚を持続する力。'),
+    'nakayama2500': (
+        '内枠から早めに内を取れれば有利。外を回り続けると6回の旋回で距離を失う。',
+        '逃げ・先行は位置を生かしやすい。後方から直線だけで追い込むには不利。',
+        '折り合い、コーナーで動く機動力、2度目の急坂を越える余力。'),
+    'nakayama2000': (
+        '内枠から内を取れればやや有利。外枠も1角までに内へ寄せれば距離損を抑えられる。',
+        '逃げ・先行は位置を生かしやすいが、序盤の坂で消耗すると不利。差しは進出の時機が鍵。',
+        '坂で脚を温存し、勝負所で加速して最後まで脚を持続する力。'),
+    'nakayama1200': (
+        '外枠は芝を長く走れて進路を選びやすい。内枠は距離を節約できるが、砂被りに注意。',
+        '先行馬は位置争いでの消耗、差し馬は短い直線に向く時点での前との差が鍵。',
+        '初速と高速追走力、最後の急坂で減速を抑える力。'),
+}
+
+
+def overview(key):
+    labels = ('枠順の利点と不利', '脚質・位置取り', '求められる能力')
+    rows = ''.join(f'<div><dt>{label}</dt><dd>{escape(text)}</dd></div>'
+                   for label, text in zip(labels, OVERVIEWS[key], strict=True))
+    return f'''<section class="lead"><h2>コース形態から見る有利・不利</h2>
+<dl class="overview">{rows}</dl>
+<p class="baseline">内外の走りやすさが同じ場合の基本評価です。<a href="#conditions">当日のTBと展開</a>で有利な位置や進路は変わります。</p></section>'''
+
+
 def serve(route):
     # Never fetch analytics or remote sources. Only run the project's own tool.
     url = route.request.url.split('?')[0]
@@ -70,7 +129,7 @@ def document(path, heading, description, body):
 <nav aria-label="サイト内ナビゲーション"><div class="wrap">
 <a href="{up}index.html">トップ</a><a href="{up}pace.html">展開分析</a>
 <a href="{up}course_tb.html">コース×TB分析</a><a href="{up}courses.html">コース別解説</a>
-<a href="{up}research.html">分析レポート</a><a href="https://note.com/dokagui_keibabu" rel="noopener" target="_blank">note ↗</a>
+<a href="{up}research.html">分析レポート</a>
 </div></nav>
 <main class="wrap">
 {body}
@@ -166,25 +225,21 @@ def article(page, key, published):
         if target not in published:
             raise ValueError(f'Unlisted report: {target}')
         links.append(f'<a href="../{target}">{escape(report["title"])} →</a>')
-    body = f'''<section class="lead"><h2>コースの本質</h2>{essence}</section>
-<section><h2>コース図と基本構造</h2>
+    body = f'''{overview(key)}
+<section><h2>コース図と基本構造</h2>{essence}
 {info['diagram']}
 <table class="facts"><tbody>{facts}</tbody></table>
 {info['structure']}
 </section>'''
     if info.get('bias'):
         body += '<section>'+info['bias']+'</section>'
-    else:
-        body += f'''<section><h2>枠順と脚質の見方</h2>
-<p><strong>{escape(QUESTIONS[key])}</strong></p>
-<p>内外の走りやすさが同程度で、極端な展開や能力差のない場合を基準に考えます。枠順と実際に通る進路は別です。枠・脚質ごとの定性評価表は未掲載です。</p></section>'''
     if info['research']:
         body += f'\n<section><h2>過去データ・研究と出典</h2>\n{info["research"]}\n</section>'
     if studies:
         body += '<section><h2>重賞固有の研究・出典</h2>'+studies+'</section>'
-    prompt = f'<p><strong>{escape(QUESTIONS[key])}</strong></p>' if info.get('bias') else ''
+    prompt = f'<p><strong>{escape(QUESTIONS[key])}</strong></p>'
     body += f'''
-<section><h2>当日のTBと展開</h2>{prompt}
+<section id="conditions"><h2>当日のTBと展開</h2>{prompt}
 <p>トラックバイアス（TB）は当日の馬場の偏りです。内外の伸び、前後の有利不利、時計の出やすさを分けて観察し、想定ペースと照らし合わせます。</p>
 <a class="action" href="../course_tb.html?course={key}">このコースをTB分析する →</a>
 <a class="next" href="../pace.html?course={key}">展開をシミュレーションする →</a></section>'''

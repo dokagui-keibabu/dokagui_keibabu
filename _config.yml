@@ -1,0 +1,17 @@
+# Keep research archives and editorial materials out of the Pages build.
+exclude:
+  - AGENTS.md
+  - README.md
+  - scripts
+  - tests
+  - capella_report_final.zip
+  - dokagui_course_tb_v4_1_iphone.zip
+  - dokagui_course_tb_v4_4_tokyo2400_season.html
+  - dokagui_course_tb_v4_5_month.html
+  - dokagui_course_tb_v4_6_research.html
+  - dokagui_course_tb_v4_7_expandable_research.html
+  - dokagui_course_tb_v4_8_kyoto3200.html
+  - dokagui_course_tb_v4_9_urawa2000.html
+  - dokagui_course_tb_v5_0.html
+  - dokagui_course_tb_v5_1.html
+  - dokagui_seo_update.zip

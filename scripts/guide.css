@@ -57,3 +57,9 @@ summary{cursor:pointer;font-weight:700;color:#116f69}
 .research-table{white-space:nowrap}
 section>.coursepoint:first-child{border:0;padding:0;margin:0}
 .course-map svg text{text-rendering:geometricPrecision}
+.overview{margin:0;line-height:1.7}
+.overview div{display:grid;grid-template-columns:9em 1fr;gap:4px 16px;padding:10px 0;border-top:1px solid #c8ded9}
+.overview dt{font-weight:700;color:#115d55}
+.overview dd{margin:0}
+.lead .baseline:first-of-type{border-top:1px solid #c8ded9;padding-top:10px;margin-top:0;font-weight:400;font-size:14px;line-height:1.65}
+@media(max-width:580px){.overview div{display:block}.overview dt{font-size:14px}.overview dd{font-size:15px}.lead h2{font-size:18px}}

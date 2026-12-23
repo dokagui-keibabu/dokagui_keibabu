@@ -57,5 +57,11 @@ summary{cursor:pointer;font-weight:700;color:#116f69}
 .research-table{white-space:nowrap}
 section>.coursepoint:first-child{border:0;padding:0;margin:0}
 .course-map svg text{text-rendering:geometricPrecision}
+.overview{margin:0;line-height:1.7}
+.overview div{display:grid;grid-template-columns:9em 1fr;gap:4px 16px;padding:10px 0;border-top:1px solid #c8ded9}
+.overview dt{font-weight:700;color:#115d55}
+.overview dd{margin:0}
+.lead .baseline:first-of-type{border-top:1px solid #c8ded9;padding-top:10px;margin-top:0;font-weight:400;font-size:14px;line-height:1.65}
+@media(max-width:580px){.overview div{display:block}.overview dt{font-size:14px}.overview dd{font-size:15px}.lead h2{font-size:18px}}
 
 .course-map{margin-top:16px;border:1px solid #d7e6e2;border-radius:14px;background:#f7fbf9;padding:14px}.course-map h3{margin:0 0 8px;color:#164f49}.course-map svg{display:block;width:100%;height:auto;max-height:360px}.course-map .note{font-size:12px;color:#60747a;line-height:1.7;margin:7px 0 0}.course-map .legend{display:flex;flex-wrap:wrap;gap:9px 16px;font-size:12px;color:#36565a}.course-map .legend span{display:inline-flex;align-items:center;gap:5px}.course-map .swatch{width:15px;height:5px;border-radius:3px;display:inline-block}.course-map .course-info{font-size:13px;line-height:1.7;margin:8px 0}.course-map svg text{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}.course-map .track{fill:none;stroke:#c5d9cd;stroke-width:47;stroke-linecap:round}.course-map .track-center{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:7 8}.course-map .race-line{fill:none;stroke:#138277;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.course-map .hill{fill:none;stroke:#e7a33e;stroke-width:11;stroke-linecap:round;opacity:.95}.course-map .arrow{fill:#138277}.course-map .marker{fill:#fff;stroke:#0b625b;stroke-width:2}.course-map .tag{font-size:15px;font-weight:700;fill:#173e3b}.course-map .small{font-size:12px;fill:#345d59}.course-map .callout{fill:#fff5e4;stroke:#e7a33e;stroke-width:1.5}
