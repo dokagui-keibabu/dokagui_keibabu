@@ -1,5 +1,6 @@
 # Keep research archives and editorial materials out of the Pages build.
 exclude:
+  - _research
   - AGENTS.md
   - README.md
   - scripts

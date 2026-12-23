@@ -10,19 +10,28 @@ OFFICIAL = {
     'jra.jp', 'www.jra.go.jp', 'app.jra.jp', 'www.keiba.go.jp',
     'www.sonoda-himeji.jp', 'www.nagoyakeiba.com', 'www.urawa-keiba.jp',
 }
+# Only club-owned destinations may be used for social navigation.
+# Judge the provenance of results in editorial review, never by matching a number.
+CLUB_NOTE = 'https://note.com/dokagui_keibabu'
+CLUB_ARTICLES = {
+    'kyoto1600': CLUB_NOTE + '/n/n1242c96003dc',
+    'kyoto3200': CLUB_NOTE + '/n/nbcc84c8fe2a0',
+}
+CLUB_LINKS = {CLUB_NOTE, *CLUB_ARTICLES.values()}
 BLOCKED = re.compile(
     r'JRA[-ー]?VAN|netkeiba|競馬ラボ|うましる|重賞ナビ|競馬ブック|競馬キング|'
     r'日刊スポーツ|スポニチ|うまプラ|指数競馬|楽天競馬|東スポ|ラジオNIKKEI|'
-    r'外部(?:公開)?(?:統計|集計)|第三者集計|note\.com|約(?:192|377|444|502|292|700|350)m|'
-    r'前走4角2〜3番手の8勝|勝ち馬8頭全てが前走4角5番手以内|17\.1%対7\.9%',
+    r'外部(?:公開)?(?:統計|集計)|第三者集計|(?<!https://)note\.com',
     re.I,
 )
 
 
-def check_text(text, context):
+def check_text(text, context, *, navigation=False):
     match = BLOCKED.search(text)
     assert not match, (context, match.group())
     for url in re.findall(r"""https?://[^\s'"<>]+""", text):
+        if navigation and url in CLUB_LINKS:
+            continue
         if url.startswith((BASE, 'https://www.googletagmanager.com/gtag/js?')):
             continue
         assert urlsplit(url).netloc in OFFICIAL, (context, url)
@@ -30,6 +39,8 @@ def check_text(text, context):
 
 def check_files():
     excluded = set(re.findall(r'^  - (.+)$', (ROOT / '_config.yml').read_text(), re.M))
+    assert '_research' in excluded
+    assert (ROOT / '_research' / 'README.md').is_file()
     for path in ROOT.glob('*.zip'):
         assert path.name in excluded, path
     urls = {loc.text for loc in ElementTree.parse(ROOT / 'sitemap.xml').findall('.//{*}loc')}
@@ -41,8 +52,43 @@ def check_files():
             continue
         if rel.endswith('.html'):
             assert rel in paths, rel
-        check_text(path.read_text(), rel)
+        check_text(path.read_text(), rel, navigation=rel.endswith('.html'))
     return sorted(p for p in paths if p.startswith(('report-', 'courses/')))
+
+
+def check_policy():
+    # These are synthetic copy tests, not validation of the example figures.
+    check_text('約192m 前走4角2〜3番手の8勝 勝ち馬8頭全てが前走4角5番手以内 '
+               '17.1%対7.9% https://www.jra.go.jp/', 'official')
+    check_text(CLUB_NOTE, 'navigation', navigation=True)
+    for text, navigation in [(CLUB_NOTE, False), (CLUB_NOTE + '_other', True),
+                             ('https://note.com/other', True), ('note.com/other', False),
+                             ('https://www.jra.go.jp.example.org/', True),
+                             ('第三者集計', False)]:
+        try:
+            check_text(text, 'negative example', navigation=navigation)
+        except AssertionError:
+            continue
+        raise AssertionError(text)
+
+
+def check_navigation(page, path):
+    links = page.locator('a[href^="https://note.com/"]')
+    destinations = links.evaluate_all("""links => links.map(a => {
+        const navigation = a.closest('nav, [aria-labelledby="note-label"], .club-note') ||
+                           a.textContent.includes('ドカ食い競馬部のnoteを読む');
+        if (!navigation || a.closest('.research-source, #sources, .sources')) throw Error(a.outerHTML);
+        return a.href;
+    })""")
+    assert CLUB_NOTE in destinations and set(destinations) <= CLUB_LINKS, path
+    assert links.first.is_visible(), path
+    if path in ('research.html', 'report-front-running.html', 'report-japan-cup.html',
+                'report-champions-cup.html'):
+        assert destinations.count(CLUB_NOTE) == 2, path
+    if path.startswith('courses/'):
+        key = page.locator('.action').get_attribute('href').split('course=')[-1]
+        if key in CLUB_ARTICLES:
+            assert CLUB_ARTICLES[key] in destinations, path
 
 
 def check_articles(browser, pages):
@@ -51,10 +97,17 @@ def check_articles(browser, pages):
         page.set_viewport_size({'width':width, 'height':820})
         for path in pages:
             page.goto(BASE + path)
+            check_navigation(page, path)
             if path.startswith('courses/'):
                 assert page.locator('.overview dt').all_text_contents() == [
                     '枠順の利点と不利', '脚質・位置取り', '求められる能力']
                 assert page.locator('.baseline a[href="#conditions"]').is_visible()
+                assert page.locator('.overview dd').evaluate_all("""rows =>
+                  rows.length === 3 && rows.every(row => {
+                    const bold = [...row.querySelectorAll('strong')];
+                    return bold.length > 0 && bold.every(el => el.innerText.trim() &&
+                       Number(getComputedStyle(el).fontWeight) > Number(getComputedStyle(row).fontWeight));
+                  })"""), path
                 key = '.overview'
             else:
                 assert page.locator('article .key-label').inner_text() == '結論'
@@ -65,12 +118,19 @@ def check_articles(browser, pages):
             assert box and box['y'] + box['height'] <= 820, (path,width,box)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (path,width)
         print(width, 'px, JS off:', len(pages), 'summaries')
+    for path in ('index.html', 'research.html', 'courses.html', 'course_tb.html', 'pace.html'):
+        page.goto(BASE + path)
+        check_navigation(page, path)
     page.close()
 
 
 def check_tools(browser):
     page = tab(browser)
     page.goto(BASE + 'course_tb.html')
+    for key, url in CLUB_ARTICLES.items():
+        page.goto(BASE + 'course_tb.html?course=' + key)
+        assert page.locator('#research-content .club-note').get_attribute('href') == url
+        check_navigation(page, key)
     # Exercise the real copy function without changing the desktop clipboard.
     results = page.evaluate("""async () => {
       const el = id => document.getElementById(id), rows = [];
@@ -125,6 +185,7 @@ def check_tools(browser):
 
 
 if __name__ == '__main__':
+    check_policy()
     articles = check_files()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
