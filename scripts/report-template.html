@@ -1,0 +1,31 @@
+<!-- レポート本文用。既存ページの head（reports.css を含む）、共通ナビ、
+     部のnoteへの導線と戻り先を引き継ぎ、各項目を公開用の文言に置き換える。 -->
+<article class="paper">
+  <p class="tag">STEP 00｜レース別基礎分析</p>
+  <h2>{{本質が伝わる見出し}}</h2>
+  <p class="key-label">結論</p>
+  <p class="verdict">{{条件}}で<strong>{{力を発揮しやすい馬と能力}}</strong>を重視する。</p>
+  <p class="small">{{対象期間と開催、母数、除外条件}}</p>
+  <div class="report-index">
+    <a href="#evidence">01｜成績と条件</a>
+    <a href="#outlook">02｜予想での着目点</a>
+  </div>
+</article>
+<section class="paper" id="evidence">
+  <h2>01｜{{研究結果の要点}}</h2>
+  <p>{{確認した事実と集計方法}} <a class="cite" href="#source-1">[1]</a></p>
+  <!-- 数表を使う場合は table-wrap 内に置き、列見出しには scope="col" を指定する。 -->
+  <p>{{考察}} <strong>{{有利・不利が生じる条件}}</strong></p>
+  <p class="small">{{例外、少数事例や比較上の限界}}</p>
+</section>
+<section class="paper" id="outlook">
+  <h2>02｜予想での着目点</h2>
+  <p>{{コース形態}}を踏まえ、<strong>{{当日の馬場と隊列で見直す点}}</strong>を確認する。</p>
+</section>
+<!-- 部のSNS・noteへの導線はこの出典欄の外に置く。 -->
+<section class="paper" id="sources">
+  <h2>出典</h2>
+  <ul class="sources">
+    <li id="source-1">[1] <a href="{{公式資料のURL}}">{{主催者・年・資料名}}</a></li>
+  </ul>
+</section>
