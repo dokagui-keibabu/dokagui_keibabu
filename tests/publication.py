@@ -18,6 +18,13 @@ CLUB_ARTICLES = {
     'kyoto3200': CLUB_NOTE + '/n/nbcc84c8fe2a0',
 }
 CLUB_LINKS = {CLUB_NOTE, *CLUB_ARTICLES.values()}
+# Two specific citations requested for the Hopeful Stakes report only.
+# Neither publisher is an official host or allowed in tool output.
+HOPEFUL = 'report-hopeful-stakes.html'
+HOPEFUL_CITATIONS = (
+    '<a href="https://jra-van.jp/fun/tokusyu/g1/hopeful/stats.html">JRA-VAN｜ホープフルS 過去10年の傾向（2026年版）</a>',
+    '<a href="https://navi-keiba.com/hopefulstakes">重賞ナビ｜ホープフルS（2026年版）</a>',
+)
 BLOCKED = re.compile(
     r'JRA[-ー]?VAN|netkeiba|競馬ラボ|うましる|重賞ナビ|競馬ブック|競馬キング|'
     r'日刊スポーツ|スポニチ|うまプラ|指数競馬|楽天競馬|東スポ|ラジオNIKKEI|'
@@ -27,6 +34,9 @@ BLOCKED = re.compile(
 
 
 def check_text(text, context, *, navigation=False):
+    if context == HOPEFUL:
+        for citation in HOPEFUL_CITATIONS:
+            text = text.replace(citation, '', 1)
     match = BLOCKED.search(text)
     assert not match, (context, match.group())
     for url in re.findall(r"""https?://[^\s'"<>]+""", text):
@@ -61,6 +71,16 @@ def check_policy():
     check_text('約192m 前走4角2〜3番手の8勝 勝ち馬8頭全てが前走4角5番手以内 '
                '17.1%対7.9% https://www.jra.go.jp/', 'official')
     check_text(CLUB_NOTE, 'navigation', navigation=True)
+    for citation in HOPEFUL_CITATIONS:
+        check_text(citation, HOPEFUL)
+        for context, sample in [('copy', citation), ('report-arima-kinen.html', citation),
+                                (HOPEFUL, citation.replace('hopeful', 'other')),
+                                (HOPEFUL, citation * 2)]:
+            try:
+                check_text(sample, context)
+            except AssertionError:
+                continue
+            raise AssertionError((context, sample))
     for text, navigation in [(CLUB_NOTE, False), (CLUB_NOTE + '_other', True),
                              ('https://note.com/other', True), ('note.com/other', False),
                              ('https://www.jra.go.jp.example.org/', True),
@@ -126,7 +146,15 @@ def check_articles(browser, pages):
 
 def check_tools(browser):
     page = tab(browser)
-    page.goto(BASE + 'course_tb.html')
+    page.goto(BASE + HOPEFUL)
+    conclusion = page.locator('#conclusion .takeaway').inner_text()
+    assert page.locator('details table').count() == 2
+    for citation in HOPEFUL_CITATIONS:
+        assert citation in page.content()
+    page.goto(BASE + 'course_tb.html?course=nakayama2000')
+    page.select_option('#race', 'hopeful')
+    assert page.locator('#race-profile .race-essence').inner_text() == conclusion
+    assert page.locator('.race-report-link').evaluate('a => a.href') == BASE + HOPEFUL
     for key, url in CLUB_ARTICLES.items():
         page.goto(BASE + 'course_tb.html?course=' + key)
         assert page.locator('#research-content .club-note').get_attribute('href') == url
@@ -163,6 +191,8 @@ def check_tools(browser):
     assert results
     for course,race,copy,content in results:
         check_text(copy + content, (course,race))
+        if race == 'hopeful':
+            assert copy.count(conclusion) == 1
         assert 'undefined' not in copy and 'NaN' not in copy
     print('Course × race × settings:', len(results), 'copies')
     page.goto(BASE + 'pace.html')
