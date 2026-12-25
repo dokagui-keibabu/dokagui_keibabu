@@ -223,6 +223,8 @@ def check_tools(browser):
       for (const bias of ['none','front','closer']) {
         Object.assign(state,{formation,pace,shape,event,bias});
         update();
+        if(report())throw Error("stale forecast");
+        analyze();
         copies.push(report());
       }
       return copies;
