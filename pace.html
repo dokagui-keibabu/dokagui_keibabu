@@ -48,10 +48,27 @@
 .grades em .step{display:inline-block;white-space:nowrap}
 .grades small{display:block;white-space:normal;font-size:11px;font-weight:500;line-height:1.4;margin:3px}
 .grades .changed{box-shadow:inset 0 0 0 2px #b68124}
-.track-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
-#track .field{font-size:13px;font-weight:650;color:var(--ink);min-width:0}
-#track select{padding:10px 5px;font-size:16px;font-weight:400}
-#track a{font-size:14px}
+.inputs .card{padding:18px;margin-bottom:16px}
+.inputs h2{margin-bottom:14px}
+.inputs .segments{gap:10px}
+.inputs .segments button{min-height:50px;font-size:15px;padding:10px 3px}
+.inputs .muted{font-size:13px;margin:11px 0 0}
+.inputs details:not(#track) summary{margin-top:6px;padding:10px 0}
+#event button:first-child{grid-column:1/-1}
+#track>summary{font-size:17px;color:var(--ink);padding:0}
+#track .optional{margin-left:10px;font-size:12px;color:var(--muted)}
+#trackSummary{display:block;font-size:14px;font-weight:500;margin:6px 0 0;color:var(--accent)}
+#track .field{gap:6px;font-size:14px;font-weight:650;color:var(--ink);min-width:0;margin:17px 0}
+#track select,#track input{min-height:48px;padding:10px;font-weight:400}
+#track a{display:block;font-size:14px;padding-top:12px}
+#advanced{border-block:1px solid var(--line)}
+#advanced summary{font-size:15px}
+#actions .toolbar{margin-bottom:0;gap:10px}
+#selectionStatus{margin:0;font-size:14px}
+#result .conditions{color:#345b5a;font-size:13px}
+#result .synthesis{font-size:16px;line-height:1.9;margin:0}
+#result .synthesis strong{display:block;margin-top:10px;color:#0c534d}
+@media(max-width:360px){.inputs .card{padding:14px}.inputs .segments button{font-size:14px}}
 #resultCard{scroll-margin-top:10px}
 #result .recommend,#result .verdict{font-size:16px;font-weight:700}
 #result .recommend{color:#0c534d}
@@ -65,7 +82,6 @@
 #analyze{flex:1;font-size:15px}
 @media(max-width:360px){#analyze{flex-basis:100%}}
 @media print{.research:not([open]){display:none}}
-#event button{padding:10px 2px;font-size:13px}
 .verdict{padding:10px 12px;border-radius:9px;margin:8px 0}
 .verdict b{display:block}
 .grades .adjusted{outline:2px solid #385997;outline-offset:-2px}
@@ -75,42 +91,59 @@
 .mark.neutral,.adjusted em .neutral{color:#555}
 .adjusted em span{background:none}
 .adjusted em{display:block;font:700 11px system-ui;color:#243f77}
-#courseChoice{width:100%;margin:6px 0}
 #grades{scroll-margin-top:12px}
 @media print{#event,#bias,.back-table{display:none}.grades .mark{print-color-adjust:exact}}
 </style><script src="race-context.js"></script><script src="pace-ratings.js"></script><script src="pace-forecast.js"></script></head><body><header><div class="wrap"><div class="eyebrow">DOKAGUI KEIBA CLUB / RACE THEORY</div><h1>展開シミュレーター</h1><p>Ver.1.9｜展開と当日の馬場から、有利な脚質と好走に必要な能力を考える。</p></div></header><nav aria-label="サイト内ナビゲーション" class="dk-nav"><a href="index.html">トップ</a><a aria-current="page" href="pace.html">展開分析</a><a data-transfer href="course_tb.html">コース×TB分析</a><a href="research.html">分析レポート</a><a href="https://note.com/dokagui_keibabu" rel="noopener noreferrer" target="_blank">note ↗</a></nav><main><noscript><div class="note">JavaScriptが必要です。Safariなどのブラウザで開いてください。</div></noscript><div class="layout"><div class="inputs">
-<section class="card" id="track">
-  <h2><span class="number">01</span>コース・馬場・TB</h2>
-  <label class="field">コース<select id="courseChoice"></select></label>
-  <label class="field" hidden>レース<select id="raceId"></select></label>
-  <div class="track-grid">
-    <label class="field">馬場状態<select id="going"></select></label>
-    <label class="field">開催月<select id="season"></select></label>
-    <label class="field">内外TB<select id="tb"></select></label>
-    <label class="field">前後TB<select id="bias"></select></label>
-    <label class="field">走破時計<select id="clock"></select></label>
-    <label class="field">上がり<select id="finish"></select></label>
-  </div>
-  <label class="field">内の状態（局所的な観測）<select id="inside"></select></label>
-  <label class="field" hidden>クッション値<select id="cushion"></select></label>
-  <div id="dirtInputs" hidden>
-    <div class="track-grid">
-      <label class="field">含水率 ゴール前（%）<input id="moist-goal" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="未確認"></label>
-      <label class="field">含水率 4角（%）<input id="moist-corner" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="未確認"></label>
-    </div>
-    <label class="field">凍結防止剤<select id="dirt-treatment"><option>未確認</option><option>散布あり</option><option>散布なし</option></select></label>
-  </div>
-  <p class="muted">分からない項目は未確認・指定なしのまま進めます。コースを変えると当日の観測をリセットします。</p>
-  <a data-transfer href="course_tb.html">条件を引き継いでコース×TB分析へ →</a>
-</section>
-<section class="card"><h2><span class="number">02</span>隊列</h2><div aria-label="隊列" class="segments" id="formation" role="group"></div><p class="muted" id="formationHint"></p><div id="formationChart"></div></section><section class="card"><h2><span class="number">03</span>ペース</h2><div aria-label="ペース" class="segments two" id="pace" role="group"></div><p class="muted">逃げ馬が作ると予想されるペース。</p></section><section class="card"><h2><span class="number">04</span>ラップ構成</h2><div aria-label="ラップ型" class="segments" id="shape" role="group"></div><p class="muted" id="shapeHint"></p><div id="lapChart"></div></section>
 <section class="card">
-  <h2><span class="number">05</span>後続の動き</h2>
+  <h2><span class="number">01</span>隊列</h2>
+  <div aria-label="隊列" class="segments two" id="formation" role="group"></div>
+  <p class="muted" id="formationHint"></p>
+  <details id="formationDiagram" hidden><summary>隊列図を見る</summary><div id="formationChart"></div></details>
+</section>
+<section class="card">
+  <h2><span class="number">02</span>ペース</h2>
+  <div aria-label="ペース" class="segments" id="pace" role="group"></div>
+  <p class="muted">逃げ馬が作ると予想されるペース。</p>
+</section>
+<section class="card">
+  <h2><span class="number">03</span>ラップ構成</h2>
+  <div aria-label="ラップ構成" class="segments two" id="shape" role="group"></div>
+  <p class="muted" id="shapeHint"></p>
+  <details id="lapDiagram" hidden><summary>ラップのイメージを見る</summary><div id="lapChart"></div></details>
+</section>
+<section class="card">
+  <h2><span class="number">04</span>後続の動き</h2>
   <div id="event" class="segments two" role="group" aria-label="後続の動き"></div>
   <p class="muted">早め押し上げは中団、まくりは後方から動く1頭を想定します。</p>
-  <p aria-live="polite" class="muted" id="selectionStatus"></p>
+</section>
+<details class="card" id="track">
+  <summary><span class="number">05</span>環境設定<span class="optional">任意</span>
+    <span id="trackSummary"></span>
+  </summary>
+  <label class="field">コース<select id="courseChoice"></select></label>
+  <label class="field">馬場状態<select id="going"></select></label>
+  <label class="field">内外TB<select id="tb"></select></label>
+  <label class="field">前後TB<select id="bias"></select></label>
+  <details id="advanced">
+    <summary>詳細設定<span id="advancedCount"></span></summary>
+    <label class="field" hidden>レース名<select id="raceId"></select></label>
+    <label class="field">走破時計<select id="clock"></select></label>
+    <label class="field">上がり<select id="finish"></select></label>
+    <label class="field">内の状態（局所的な観測）<select id="inside"></select></label>
+    <label class="field" hidden>クッション値<select id="cushion"></select></label>
+    <div id="dirtInputs" hidden>
+      <label class="field">含水率 ゴール前（%）<input id="moist-goal" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="未確認"></label>
+      <label class="field">含水率 4角（%）<input id="moist-corner" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="未確認"></label>
+      <label class="field">凍結防止剤<select id="dirt-treatment"><option>未確認</option><option>散布あり</option><option>散布なし</option></select></label>
+    </div>
+  </details>
+  <p class="muted">コースを変更すると当日の観測をリセットします。</p>
+  <a data-transfer href="course_tb.html">条件を引き継いでコース×TB分析へ →</a>
+</details>
+<section class="card" id="actions">
+  <p aria-live="polite" id="selectionStatus"></p>
   <div class="toolbar">
-    <button class="primary" type="button" id="analyze">この条件で分析する</button>
+    <button class="primary" type="button" id="analyze" disabled>この条件で分析する</button>
     <button id="reset" type="button">条件をリセット</button>
   </div>
 </section>
@@ -143,6 +176,7 @@ function formationSVG(){if(!state.formation)return '';let comp=state.formation==
 function lapSVG(){if(!state.pace||!state.shape)return '';let y={H:27,M:51,S:75}[state.pace],l=state.shape==='lull',pts=[y,y-1,y+1,l?y+26:y,l?y+29:y,l?y+12:y,y,y,y];return `<svg class="chart" viewBox="0 0 340 125" role="img" aria-label="巡航戦術の速度概念図">${[27,51,75].map((v,i)=>`<path d="M30 ${v} H328" stroke="#c7d7d7" stroke-dasharray="3 4"/><text x="23" y="${v+4}" text-anchor="end" font-size="10" fill="#536a70">${['H','M','S'][i]}</text>`).join('')}${l?'<rect x="128" y="7" width="83" height="100" rx="4" fill="#d7eae2" opacity=".65"/><text x="169" y="17" font-size="10" text-anchor="middle" fill="#116f69">息入れ</text>':''}<polyline points="${pts.map((v,i)=>`${33+i*36.5},${v}`).join(' ')}" fill="none" stroke="#116f69" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><text x="33" y="119" font-size="10" fill="#536a70">序盤</text><text x="325" y="119" font-size="10" text-anchor="end" fill="#536a70">巡航終盤</text></svg><small>相対速度の概念図（上ほど速い）。実測ラップ・仕掛け後の予測ではありません。</small>`}
 const markClass=m=>m.includes('＋')?'plus':m.includes('−')?'minus':'neutral';
 // 試作版の暫定評価。基本表を毎回作り直し、戦術の効果を重ねない。
+// CSVは従来の「基本展開」を読み書きし、画面では「後続の動きなし」と表示する。
 const events=new Map(Object.entries(RaceContext.movements));
 const actorIndex=PaceRatings.actorIndex;
 const actors=new Map([['2','中団'],['3','後方']]);
@@ -193,8 +227,7 @@ function options(id,entries){
 }
 function initInputs(){
   const {courses,TB,GOING,CUSHION,observations,biases}=RaceContext;
-  options('courseChoice',[['','未指定'],...Object.entries(courses).map(([k,[name]])=>[k,name])]);
-  options('season',[['unknown','未指定'],...Array.from({length:12},(_,i)=>[i+1,(i+1)+'月'])]);
+  options('courseChoice',[['','コースを選択（任意）'],...Object.entries(courses).map(([k,[name]])=>[k,name])]);
   const clock={none:'指定なし',fast:'非常に速い',standard:'標準',slow:'かかる'};
   const finish={none:'指定なし',quick:'速い',tough:'かかる'};
   for(const [key,list] of Object.entries({tb:TB,going:GOING,cushion:CUSHION,inside:observations.inside,clock,finish,bias:{...biases,none:'指定なし'}})){
@@ -213,8 +246,7 @@ function initInputs(){
     });
   }
   for(const [key,list] of Object.entries({...RaceContext.fields,event:RaceContext.movements})){
-    const items=Object.entries(list);
-    if(key!=='event')items.push(['','未指定']);
+    const items=Object.entries(list).filter(([value])=>value!=='unknown');
     $(key).innerHTML=items.map(([v,t])=>`<button type="button" data-value="${v}">${t}</button>`).join('');
     $(key).onclick=e=>{
       const button=e.target.closest('button');
@@ -227,7 +259,7 @@ function initInputs(){
 function update(){
   const dirt=RaceContext.isDirt(state.course);
   const races=RaceContext.RACE_OPTIONS[state.course]||[];
-  options('raceId',[['','未指定'],...races]);
+  options('raceId',[['','指定なし'],...races]);
   $('raceId').parentElement.hidden=!races.length;
   $('cushion').parentElement.hidden=!state.course||dirt;
   $('dirtInputs').hidden=!dirt;
@@ -241,9 +273,15 @@ function update(){
   }
   $('formationHint').textContent=hints[state.formation]||`単騎：${hints.tanki} 競合：${hints.kyogo}`;
   $('shapeHint').textContent=hints[state.shape]||`一定型：${hints.steady} 中緩み型：${hints.lull}`;
+  $('formationDiagram').hidden=!state.formation;
+  $('lapDiagram').hidden=!state.shape||!state.pace;
   $('formationChart').innerHTML=formationSVG();
   $('lapChart').innerHTML=lapSVG();
   invalidate();
+}
+const required={formation:'隊列',pace:'ペース',shape:'ラップ構成',event:'後続の動き'};
+function missingInputs(t){
+  return Object.keys(required).filter(k=>!t[k]||t[k]==='unknown');
 }
 let analysis='';
 function invalidate(){
@@ -253,32 +291,37 @@ function invalidate(){
   $('result').hidden=$('resultActions').hidden=$('save').disabled=$('duplicate').disabled=true;
   $('empty').hidden=false;
   $('copyStatus').textContent='';
-  $('selectionStatus').textContent=selected()?'基本展開：'+RaceContext.outlook(state).label:'未指定の条件は複数の想定を比較します。';
-  if(!state.course)$('selectionStatus').textContent+=' コース未指定。';
+  const missing=missingInputs(state);
+  $('analyze').disabled=!!missing.length;
+  $('selectionStatus').textContent=missing.length?
+    '必須 '+(4-missing.length)+'/4　'+required[missing[0]]+'を選んでください。':
+    RaceContext.outlook(state).label+' ／ '+RaceContext.movements[state.event];
+  const env=PaceForecast.environment(state);
+  $('trackSummary').textContent=env.summary;
+  $('advancedCount').textContent=env.count?'（'+env.count+'件設定中）':'';
   RaceContext.link('course_tb.html',state);
   refreshCopy();
-}
-function movement(t){
-  if(t.event==='unknown')return '早めに動く馬の有無で、前の余力や後続との差が変わる。';
-  if(t.event==='base')return movementNote(t);
-  if(t.pace && (t.shape||t.pace==='S'||(t.pace==='M'&&t.event==='early')))return movementNote(t);
-  return tacticLabel(t)+'想定。進出できるかはペースと緩み次第で、動いた馬は脚を使う。';
 }
 function researchHTML(f){
   const pressure=state.formation==='tanki'?'逃げ馬が自分でペースを管理できるか、仕掛けのタイミングを選べるかを確認します。':
     '競り合いの心理的なプレッシャーで、ペース管理や仕掛けの自由度が下がることがあります。';
-  const body=f.rows?tableHTML({rows:f.rows,context:tacticLabel(state)})+
-    `<p>${pressure} 馬群で揉まれる負荷は枠や気性、進路によって変わります。</p>
-     <p>${esc(selected().summary)}</p><p>基本展開で求められる力：${esc(selected().required_abilities)}</p>`:
-    '<p>隊列・ペース・ラップ構成・後続の動きを指定すると個別の評価表を確認できます。</p>';
+  const body=tableHTML({rows:f.rows,context:tacticLabel(state)})+
+    `<p>${movementNote(state)}</p><p>${pressure} 馬群で揉まれる負荷は枠や気性、進路によって変わります。</p>
+     <p>${esc(selected().summary)}</p><p>基本展開で求められる力：${esc(selected().required_abilities)}</p>`;
   return `<details class="research"><summary>研究・検証用｜2軸評価と判断の前提</summary>
     <p>位置とスタミナの方向が食い違う場合や、位置の評価が標準を含む範囲の場合は条件次第。全脚質でスタミナが同じ、または全脚質が脚を残せる場合は、位置の利に注目します。</p>
     <p>前後TBは位置のみ有利側を1段階上げ、反対側を1段階下げます。進路や馬場による数値補正はありません。</p>${body}</details>`;
 }
 function analyze(){
-  for(const input of document.querySelectorAll('#dirtInputs input'))if(!input.reportValidity())return;
-  const f=PaceForecast.build(state,DATA,movement(state));
-  const lines=[`【展開分析】ドカ食い競馬部 Ver.${VERSION}`,f.race];
+  if(missingInputs(state).length)return invalidate();
+  for(const input of document.querySelectorAll('#dirtInputs input')){
+    if(input.validity.valid)continue;
+    $('track').open=$('advanced').open=true;
+    input.reportValidity();
+    return;
+  }
+  const f=PaceForecast.build(state,DATA);
+  const lines=[`【展開分析】ドカ食い競馬部 Ver.${VERSION}`,f.race,f.conditions];
   // 一つの段落リストから、画面と通常コピーを同時に組み立てる。
   const block=(n,title,items)=>{
     lines.push('',n+' '+title);
@@ -291,12 +334,14 @@ function analyze(){
   const intro='基本展開｜'+f.label;
   lines.push('01 '+intro,...f.basic);
   let html=`<div class="result-head" data-section="01"><div class="kicker">${esc(f.race)}</div>
-    <h2>01 ${intro}</h2><p class="lead"><strong>${esc(f.basic[0])}</strong></p>
+    <p class="conditions">${esc(f.conditions)}</p><h2>01 ${intro}</h2><p class="lead"><strong>${esc(f.basic[0])}</strong></p>
     ${f.basic.slice(1).map(text=>`<p>${esc(text)}</p>`).join('')}</div>`;
-  html+=block('02','今回のレース条件による影響',f.impacts);
+  const impactTitle='今回のレース条件による影響';
+  lines.push('','02 '+impactTitle,f.reason,f.pick);
+  html+=section('02',impactTitle,`<p class="synthesis">${esc(f.reason)}<strong>${esc(f.pick)}</strong></p>`);
   html+=block('03','有利・不利な脚質',[
-    ...f.verdicts.map(([k,v],i)=>[k,v,'verdict '+['plus','conditional','minus'][i]]),
-    ...f.tips.map((text,i)=>['',text,i?'muted':'recommend'])
+    ...f.verdicts.map(([k,v],i)=>[k,v,'verdict '+['plus','conditional','minus'][i]]).filter(([,v])=>v),
+    ...f.tips.map(text=>['',text,'muted'])
   ]);
   html+=block('04','好走に必要な能力',f.abilities.map((text,i)=>['',text,i?'':'recommend']));
   const r=f.ref;
@@ -323,7 +368,7 @@ $('referenceArchive').innerHTML=DATA.patterns.map(p=>
 function report(){if(!analysis)return '';return [analysis,...fields.filter(f=>$(f).value.trim()).map(f=>({race:'レース',raceDate:'開催日',phase:'予想／回顧',verdict:'整合性',evidence:'判断根拠',actual:'実際の展開',memo:'メモ'}[f]+'：'+$(f).value.trim()))].join('\n')}
 function refreshCopy(){$('copyText').value=report()}
 $('copy').onclick=async()=>{const txt=report();if(!txt)return;try{await navigator.clipboard.writeText(txt);window.dkTrackSuccessfulCopy?.();$('copyStatus').textContent='コピーしました。'}catch(e){const t=$('copyText');t.closest('details').open=true;t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)window.dkTrackSuccessfulCopy?.();$('copyStatus').textContent=ok?'コピーしました。':'自動コピーできません。表示された全文をコピーしてください。'}};$('print').onclick=()=>window.print();
-function reset(){state=RaceContext.normalize({});editing=null;$('save').textContent='検証記録を保存';$('saveStatus').textContent='';update()}
+function reset(){for(const id of ['track','advanced','formationDiagram','lapDiagram'])$(id).open=false;state=RaceContext.normalize({});editing=null;$('save').textContent='検証記録を保存';$('saveStatus').textContent='';update()}
 $('reset').onclick=reset;fields.forEach(f=>$(f).addEventListener('input',refreshCopy));
 function persist(){
   try{
@@ -335,8 +380,8 @@ function persist(){
 // 旧1.9は観測項目を持たない。保存原文を閲覧し、再分析時は別IDにする。
 function isCurrent(r){
   const t=r?.state;
-  return r?.version===VERSION && !!t && Object.hasOwn(t,'tb') && events.has(t.event) &&
-    Object.entries(RaceContext.fields).every(([k,opts])=>!t[k]||Object.hasOwn(opts,t[k])) &&
+  return r?.version===VERSION && !!t && Object.hasOwn(t,'tb') && !missingInputs(t).length && events.has(t.event) &&
+    Object.entries(RaceContext.fields).every(([k,opts])=>Object.hasOwn(opts,t[k])) &&
     Object.hasOwn(RaceContext.biases,t.bias) && (!t.course||Object.hasOwn(RaceContext.courses,t.course));
 }
 function getAll(){return [...legacy,...records.filter(r=>!legacy.some(x=>x.id===r.id))]}
@@ -345,7 +390,7 @@ function renderRecords(){const all=getAll();$('recordCount').textContent=all.len
 function loadRecord(id){const r=getAll().find(r=>r.id===id);if(!r)return;if(!isCurrent(r)){legacySelected=r;$('legacyViewer').hidden=false;$('recordPreview').value=[`旧分類：${displayState(r)}`,r.analysis||'',JSON.stringify(r,null,2)].join('\n\n');$('legacyViewer').scrollIntoView({block:'nearest'});return}legacySelected=null;$('legacyViewer').hidden=true;editing=id;state=RaceContext.normalize(r.state);fields.forEach(f=>{$(f).value=r.fields?.[f]??'';if($(f).tagName==='SELECT'&&!$(f).value)$(f).selectedIndex=0});update();analyze();$('save').textContent='検証記録を更新';$('saveStatus').textContent='編集中。予想を残す場合は別記録として保存。'}
 function saveRecord(asNew=false){if(!analysis)return;const previous=records.find(x=>x.id===editing);if(previous&&previous.fields.phase!==$('phase').value)asNew=true;let id=!asNew&&editing?editing:(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));let r={id,updated:new Date().toISOString(),version:VERSION,state:{...state},fields:Object.fromEntries(fields.map(f=>[f,$(f).value])),analysis:report()};let i=records.findIndex(x=>x.id===id);if(i<0)records.push(r);else records[i]=r;editing=id;$('save').textContent='検証記録を更新';$('saveStatus').textContent=persist()?'保存しました。':'端末に保存できません。JSONを書き出してください。';renderRecords()}
 $('save').onclick=()=>saveRecord();$('duplicate').onclick=()=>saveRecord(true);$('new').onclick=()=>{fields.forEach(f=>{if($(f).tagName==='SELECT')$(f).selectedIndex=0;else $(f).value=''});reset();$('saveStatus').textContent='新しい記録。'};$('closeLegacy').onclick=()=>{$('legacyViewer').hidden=true;legacySelected=null};
-$('reuseLegacy').onclick=()=>{const r=legacySelected;if(!r)return;editing=null;const old=r.state||{};state=RaceContext.normalize({...old,event:events.has(old.event)&&(r.version===VERSION||r.version==='1.8'||String(actorIndex(old.event))===old.actor)?old.event:'base',formation:({単騎:'tanki',競合:'kyogo',tanki:'tanki',kyogo:'kyogo'})[old.formation]||null,pace:['S','M','H'].includes(old.pace)?old.pace:null,shape:({steady:'steady',rest:'lull',lull:'lull'})[old.shape||old.lap]||null});fields.forEach(f=>{$(f).value=r.fields?.[f]??(f==='raceDate'?r.fields?.date??'':'');if($(f).tagName==='SELECT'&&!$(f).value)$(f).selectedIndex=0});$('verdict').selectedIndex=0;$('legacyViewer').hidden=true;legacySelected=null;update();$('save').textContent='検証記録を保存';$('saveStatus').textContent='旧記録から引き継ぎました。分類・後続の動き・判断根拠を再確認してください。旧記録は変更されません。';$('formation').scrollIntoView({block:'center'});};
+$('reuseLegacy').onclick=()=>{const r=legacySelected;if(!r)return;editing=null;const old=r.state||{};state=RaceContext.normalize({...old,event:events.has(old.event)&&(r.version===VERSION||r.version==='1.8'||String(actorIndex(old.event))===old.actor)?old.event:'unknown',formation:({単騎:'tanki',競合:'kyogo',tanki:'tanki',kyogo:'kyogo'})[old.formation]||null,pace:['S','M','H'].includes(old.pace)?old.pace:null,shape:({steady:'steady',rest:'lull',lull:'lull'})[old.shape||old.lap]||null});fields.forEach(f=>{$(f).value=r.fields?.[f]??(f==='raceDate'?r.fields?.date??'':'');if($(f).tagName==='SELECT'&&!$(f).value)$(f).selectedIndex=0});$('verdict').selectedIndex=0;$('legacyViewer').hidden=true;legacySelected=null;update();$('save').textContent='検証記録を保存';$('saveStatus').textContent='旧記録から引き継ぎました。分類・後続の動き・判断根拠を再確認してください。旧記録は変更されません。';$('formation').scrollIntoView({block:'center'});};
 function download(data,type,name){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('export').onclick=()=>download(JSON.stringify({version:VERSION,records:getAll()},null,2),'application/json','dokagui_validation_records.json');
 // このツールのCSV用。引用符内のカンマ・改行・二重引用符を保持する。
@@ -381,7 +426,7 @@ function readCSV(text){
     const state={formation:data.隊列,pace:data.ペース};
     if(data.版==='1.5')state.lap=data.ラップ型;
     else state.shape=data.ラップ型;
-    if(data.展開変化)state.event=lookup([...events],data.展開変化);
+    if(data.展開変化)state.event=data.展開変化==='基本展開'?'base':lookup([...events],data.展開変化);
     if(data.版==='1.7')state.actor=lookup([...actors],data.動く馬);
     if(data.前後TB){
       state.bias=lookup(Object.entries(RaceContext.biases),data.前後TB);
@@ -393,7 +438,7 @@ function readCSV(text){
     return {id:data.ID,version:data.版,state,fields:Object.fromEntries(fields.map(k=>[k,data[k]])),analysis:data.考察};
   });
 }
-$('csv').onclick=()=>{let rows=[csvColumns];getAll().forEach(r=>rows.push([r.id,r.version,r.state?.formation,r.state?.pace,r.state?.shape||r.state?.lap,events.get(r.state?.event),r.state?.event!=="base"?actors.get((r.version===VERSION||r.version==="1.8")?String(actorIndex(r.state.event)):r.state?.actor):"",RaceContext.courses[r.state?.course]?.[0],RaceContext.biases[r.state?.bias],(r.state?.reasons||[]).join(' / '),(r.state?.branches||[]).join(' / '),...fields.map(f=>r.fields?.[f]||(f==='raceDate'?r.fields?.date||'':'')),r.analysis,...Object.keys(csvExtra).map(k=>r.state?.[k])]));let safe=x=>{let v=String(x??'');if(/^[=+\-@\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'text/csv;charset=utf-8','dokagui_validation_records.csv')};
+$('csv').onclick=()=>{let rows=[csvColumns];getAll().forEach(r=>rows.push([r.id,r.version,r.state?.formation,r.state?.pace,r.state?.shape||r.state?.lap,r.state?.event==="base"?"基本展開":events.get(r.state?.event),r.state?.event!=="base"?actors.get((r.version===VERSION||r.version==="1.8")?String(actorIndex(r.state.event)):r.state?.actor):"",RaceContext.courses[r.state?.course]?.[0],RaceContext.biases[r.state?.bias],(r.state?.reasons||[]).join(' / '),(r.state?.branches||[]).join(' / '),...fields.map(f=>r.fields?.[f]||(f==='raceDate'?r.fields?.date||'':'')),r.analysis,...Object.keys(csvExtra).map(k=>r.state?.[k])]));let safe=x=>{let v=String(x??'');if(/^[=+\-@\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'text/csv;charset=utf-8','dokagui_validation_records.csv')};
 $('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;const text=(await f.text()).replace(/^\uFEFF/,'');
 const raw=/\.csv$/i.test(f.name)?readCSV(text):JSON.parse(text);
 const arr=Array.isArray(raw)?raw:raw.records;

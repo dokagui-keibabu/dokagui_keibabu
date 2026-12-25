@@ -41,7 +41,7 @@ const RaceContext = (() => {
    const observation=local==='rail'?'内ラチ沿いに局所的な伸びの観測。該当区間の進路を確保できる馬を評価する。内全体が有利とは限らない。':local==='insidebad'?'内の荒れ・伸びにくさが観測されている。該当区間を避ける進路選択を評価する。外全体が有利とは限らない。':'';
    return {effective,conflict,observation};
   }
-  const movements={base:'基本展開',early:'早め押し上げ',makuri:'まくり',unknown:'未指定'};
+  const movements={base:'後続の動きなし',early:'早め押し上げ',makuri:'まくり',unknown:'未指定'};
   const surfaceKeys=['going','cushion','season','moist-goal','moist-corner','dirt-treatment'];
   const isDirt=course=>courses[course]?.[0].includes('ダート')??false;
   const observations=Object.fromEntries(TAGS.filter(t=>t.key!=='position').map(t=>[t.key,Object.fromEntries(t.options)]));
