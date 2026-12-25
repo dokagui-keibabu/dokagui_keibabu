@@ -143,6 +143,55 @@ def scenarios(page):
     print('390 px: three Nakayama narratives, summary and input order OK')
 
 
+def surface_changes(page):
+    page.goto(BASE+'pace.html?course=nakayama2000&formation=tanki&pace=S&shape=lull&event=base&tb=flat')
+    page.tap('#track > summary')
+    page.tap('#advanced > summary')
+    page.select_option('#going','slightly')
+    page.select_option('#clock','slow')
+    page.select_option('#finish','tough')
+    copy=forecast(page)
+    assert '明確な該当なし' not in copy and '条件次第：' not in copy
+    assert page.locator('.verdict.conditional').count()==0
+    assert '逃げ・先行' in page.inner_text('.verdict.plus')
+    assert '中団・後方' in page.inner_text('.verdict.minus')
+    reason=page.evaluate('PaceForecast.build(state,DATA).reason')
+    assert all(word in reason for word in ('稍重','走破時計も上がりもかかる','緩み明けの再加速','最後の急坂'))
+    assert '急坂での減速を抑えられる' in copy
+    page.tap('#copy')
+    page.wait_for_function("document.querySelector('#copyStatus').textContent.includes('コピーしました')")
+    assert page.evaluate('navigator.clipboard.readText()')==copy
+    for key,original,alt,message in [('going','slightly','good','良馬場'),
+                                      ('clock','slow','fast','走破時計が速くても'),
+                                      ('finish','tough','quick','上がりが速いなら')]:
+        page.select_option('#'+key,alt)
+        invalidated(page)
+        forecast(page)
+        other=page.evaluate('PaceForecast.build(state,DATA).reason')
+        assert other!=reason and message in other
+        page.select_option('#'+key,original)
+    page.select_option('#clock','none')
+    page.select_option('#finish','none')
+    forecast(page)
+    assert page.evaluate("state.bias==='none' && state.tb==='flat' && state.pace==='S'")
+    assert '時計' not in page.evaluate('PaceForecast.build(state,DATA).reason')
+    page.evaluate("""() => {
+      const variants=new Set();
+      const ref=PaceForecast.build(state,DATA);
+      for(const going of ['unknown','good','slightly','heavy','bad'])
+      for(const clock of ['none','standard','slow','fast'])
+      for(const finish of ['none','quick','tough']){
+        const f=PaceForecast.build({...state,going,clock,finish},DATA);
+        for(const key of ['rows','verdicts','basic']){
+          if(JSON.stringify(f[key])!==JSON.stringify(ref[key]))throw Error(key);
+        }
+        variants.add(f.reason);
+      }
+      if(variants.size!==60)throw Error('missing condition in reasoning');
+    }""")
+    print('60 surface, clock and finish variants: reasons change without changing ratings OK')
+
+
 def partial_record(page):
     page.evaluate("""() => {
       localStorage.setItem(KEY,JSON.stringify([{id:'partial', version:VERSION, analysis:'保存時の考察',
@@ -279,9 +328,15 @@ def all_cases(page):
         for(const row of expected){
           if(f.verdicts.filter(([,v])=>v.includes(row.style)).length!==1)throw Error(row.style);
         }
-        const hasDisadvantage=f.verdicts[2][1]!=='明確な該当なし';
+        const hasDisadvantage=Boolean(f.verdicts[2][1]);
         if(report().includes('卓越した末脚')!==hasDisadvantage)throw Error('exception');
-        if(f.verdicts.some(([k,v])=>!report().includes(k+'：'+v)))throw Error('copy');
+        const cards=document.querySelectorAll('[data-section="03"] .verdict');
+        if(cards.length!==f.verdicts.filter(([,v])=>v).length)throw Error('empty group');
+        f.verdicts.forEach(([k,v],i)=>{
+          const card=document.querySelector('.verdict.'+['plus','conditional','minus'][i]);
+          if(Boolean(v)!==Boolean(card) || (card && card.textContent!==k+v))throw Error('group color');
+          if(report().includes(k+'：'+v)!==Boolean(v))throw Error('copy');
+        });
         if(report().includes('2軸')||report().includes('スタミナ｜'))throw Error('research');
       }
       if(headlines.size!==12)throw Error('headlines');
@@ -301,6 +356,7 @@ if __name__=='__main__':
             hopeful(page,width)
             if width==390:
                 scenarios(page)
+                surface_changes(page)
                 partial_record(page)
                 check_references(page)
                 records(page,Path(folder))

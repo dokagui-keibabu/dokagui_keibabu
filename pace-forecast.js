@@ -137,6 +137,49 @@ const PaceForecast = (() => {
     nagoya2000:['直線は240m。前で6回の旋回をロスなくこなせれば、後続は差を埋めにくい。','6回の旋回で外を回っては、240mの直線で差す余力が残りにくい。','6回の旋回での距離ロスが、短い直線に向く時の位置と余力を左右する。','旋回しながらスピードを保てる'],
     chukyo1800:['下りで後ろに並ばれまいと脚を使うと、前は直線の急坂で苦しくなる。','下りのカーブで差を詰められれば、急坂で前が鈍った時にためた脚を活かせる。','下りのカーブで位置を取るために使った脚が、直線の急坂で響きやすい。','下りで加速して急坂でも粘れる']
   };
+  // 馬場状態は足元の条件、走破時計と上がりは別々の観測。ペースやTBを推定しない。
+  const steepFinish=new Set(['nakayama2000','nakayama2500','nakayama1200','chukyo1800','hanshin1600']);
+  function surfaceDemand(t,ahead,behind){
+    const wet=['slightly','heavy','bad'].includes(t.going);
+    const going=t.going==='unknown'?'':GOING[t.going]+(t.going==='good'?'馬場で':'で');
+    const dirt=RaceContext.isDirt(t.course);
+    const footing=wet?(dirt?'湿った砂':t.course?'湿った芝':'湿った馬場'):'';
+    const phase=t.event!=='base'?'早めの進出':t.shape==='lull'?'緩み明けの再加速':t.pace==='H'?'速い流れの追走':'追走';
+    const stretch=steepFinish.has(t.course)?'最後の急坂で':t.course==='tokyo2400'?'直線の坂を越えた後に':'ゴール前で';
+    const risk=ahead?'リードを失いかねない':behind?'前を捉える脚が残りにくい':'もうひと伸びを欠きやすい';
+    const load=footing?footing+'で脚を取られ、':'';
+    const accel=t.shape==='lull'?'再加速':'仕掛け';
+    const clock=t.clock;
+    if(t.finish==='tough'){
+      const observed={
+        slow:'走破時計も上がりもかかるなら',
+        fast:'走破時計が速くても上がりがかかるなら',
+        standard:'走破時計が標準でも上がりがかかるなら',
+        none:'上がりがかかるなら'
+      }[clock];
+      const strain=clock==='slow'?(ahead?'一瞬の加速だけでは押し切りにくい。':'仕掛けてからも脚を長く使えるかが問われる。'):
+        clock==='fast'?'速い時計に対応しながら終盤の余力も残したい。':'最後にどれだけ減速を抑えられるかが鍵になる。';
+      return 'ただ、'+going+observed+'、'+strain+load+phase+'に余分な力を使えば、'+stretch+risk+'。';
+    }
+    if(t.finish==='quick'){
+      const observed={
+        slow:'走破時計がかかっても上がりが速いなら',
+        fast:'走破時計も上がりも速いなら',
+        standard:'走破時計が標準でも上がりが速いなら',
+        none:'上がりが速いなら'
+      }[clock];
+      const response=ahead?'先に加速して後続に差を詰めさせない反応の速さが生きる。':
+        '前も速い脚を使えるため、仕掛けに遅れると差を詰める時間が足りなくなる。';
+      return going+observed+'、'+(wet?footing+'でも'+accel+'に手間取らないことが大切だ。':'')+response;
+    }
+    if(clock==='slow')return going+'走破時計がかかるなら、'+load+phase+'に力を使いすぎていないかを見たい。上がりもかかるとは限らず、仕掛けに反応する余力も必要になる。';
+    if(clock==='fast')return going+'走破時計が速いなら、楽に位置を保てる基礎スピードが欲しい。'+load+'追走に脚を使えば、'+stretch+risk+'。';
+    if(clock==='standard')return going+'走破時計が標準なら、時計だけでは終盤の余力は読めない。'+(wet?footing+'でも':'')+phase+'の後に脚が続いたかを過去走で確かめたい。';
+    if(wet)return GOING[t.going]+'で足元が滑れば、'+phase+'に余分な力を使い、'+stretch+risk+'。同じ馬場状態での走りを確かめたい。';
+    if(t.going==='good')return '良馬場でも時計の出方は一定ではない。'+phase+'で無理をすると、'+stretch+risk+'。';
+    return '';
+  }
+
   function synthesis(t,names){
     const good=names[0];
     const leads=good.some(s=>/^(逃げ|先行)/.test(s));
@@ -145,7 +188,7 @@ const PaceForecast = (() => {
     const course=terrain[t.course];
     const {effective,conflict}=RaceContext.resolveLane({tb:t.tb,tags:{inside:t.inside}});
     const wet=['slightly','heavy','bad'].includes(t.going);
-    const hardFinish=t.clock==='slow'||t.finish==='tough';
+    const demand=surfaceDemand(t,ahead,behind);
     const short=['nakayama2000','nakayama1200','sonoda1400','urawa2000','nagoya2000'].includes(t.course);
     const lane=t.inside!=='none'?t.inside:effective.tb;
     const finish=course?.[3]||(t.shape==='lull'?'緩み明けにすぐ反応できる':'最後まで脚を持続できる');
@@ -179,6 +222,8 @@ const PaceForecast = (() => {
       question=ahead?'先に伸びる'+line+'を押さえられれば、後続が外から迫る間も距離を節約して脚を残せる。':
         '伸びる'+line+'を通って前との差を詰めても、'+(short?'短い直線で前が壁になると抜け出す時間がなくなる。':'仕掛けたい時に包まれては、ためた脚を活かせない。');
       path=line+'で包まれず、';
+    }else if(lane==='flat' && demand && ahead && short){
+      question=runIn+'、内外の伸びに差がなければ、前で距離を節約する利が大きい。';
     }else if(lane==='flat'){
       question=ahead && short?runIn+'、内外の伸びに差がなければ、外を回る後続が距離のロスを取り戻す時間は限られる。':
         ahead?'内外の伸びに差がなければ、後続を外に回らせながら距離を節約できる前の馬に利がある。':
@@ -194,12 +239,20 @@ const PaceForecast = (() => {
       behind?'前を深追いせずに脚を残し、':'追走に脚を使いすぎず、';
     // 時計と上がりは別々の観測。時計から逃げ馬のペースは推定しない。
     const ground=wet?'道悪でも':t.cushion!=='unknown'?'同じ硬さの芝でも':'';
-    const effort=hardFinish?'消耗を抑えて':t.finish==='quick'?'仕掛けに素早く反応し、':
-      t.clock==='fast'?'速い時計に対応して':'';
+    let ability=finish;
+    if(t.finish==='tough'){
+      if(!course)ability=t.shape==='lull'?'再加速後の伸びを持続できる':'最後まで減速を抑えられる';
+      else if(wet&&steepFinish.has(t.course))ability='力強く踏み込んで急坂での減速を抑えられる';
+      else if(!ground)ability=(t.shape==='lull'?'再加速した後も':'追走後も')+finish;
+    }else if(t.finish==='quick'){
+      ability=course?'仕掛けに素早く反応し、'+finish:'仕掛けに素早く反応して鋭い末脚を使える';
+    }else if(t.clock==='fast'){
+      ability='速い時計に対応して'+finish;
+    }
     const pick=chase&&leads?
-      '自分のリズムで運べる逃げ馬に加え、4角で前を射程に入れ、'+path+ground+effort+finish+'中団の馬を評価したい。':
-      lead+path+ground+effort+finish+'馬を評価したい。';
-    return {reason:opening+question,pick};
+      '自分のリズムで運べる逃げ馬に加え、4角で前を射程に入れ、'+path+ground+ability+'中団の馬を評価したい。':
+      lead+path+ground+ability+'馬を評価したい。';
+    return {reason:opening+question+demand,pick};
   }
   function basicFlow(t,p){
     const title=headlines[p.id];
@@ -241,7 +294,7 @@ const PaceForecast = (() => {
     const basic=basicFlow(t,p);
     const {reason,pick}=synthesis(t,names);
     const course=courseChecks[t.course];
-    const verdicts=groups.map((name,i)=>[name,names[i].join('・')||'明確な該当なし']);
+    const verdicts=groups.map((name,i)=>[name,names[i].join('・')]);
     const tips=selection(t);
     if(names[2].length)tips.push('不利な脚質でも、勝負所で動ける機動力や卓越した末脚で好走する場合がある。');
     if(t.event==='early'||t.event==='makuri')tips.push('進出による消耗は動く1頭だけ。同じ脚質の全馬には当てはめない。');

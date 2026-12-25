@@ -340,7 +340,7 @@ function analyze(){
   lines.push('','02 '+impactTitle,f.reason,f.pick);
   html+=section('02',impactTitle,`<p class="synthesis">${esc(f.reason)}<strong>${esc(f.pick)}</strong></p>`);
   html+=block('03','有利・不利な脚質',[
-    ...f.verdicts.map(([k,v],i)=>[k,v,'verdict '+['plus','conditional','minus'][i]]),
+    ...f.verdicts.map(([k,v],i)=>[k,v,'verdict '+['plus','conditional','minus'][i]]).filter(([,v])=>v),
     ...f.tips.map(text=>['',text,'muted'])
   ]);
   html+=block('04','好走に必要な能力',f.abilities.map((text,i)=>['',text,i?'':'recommend']));
