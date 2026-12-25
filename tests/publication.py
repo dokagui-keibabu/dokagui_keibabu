@@ -156,6 +156,25 @@ def check_tools(browser):
     page.select_option('#race', 'hopeful')
     assert page.locator('#race-profile .race-essence').inner_text() == conclusion
     assert page.locator('.race-report-link').evaluate('a => a.href') == BASE + HOPEFUL
+    # Match the report and the index to the same summary used by STEP 00 and copy.
+    summaries = {'hopeful': conclusion}
+    for race in ('jc', 'cc', 'asahi', 'hjf', 'hyogoGT'):
+        page.goto(BASE + 'course_tb.html')
+        course, path = page.evaluate('''race => [
+          Object.keys(RACE_OPTIONS).find(k => RACE_OPTIONS[k].some(([id]) => id === race)),
+          RACE_REPORTS[race].url
+        ]''', race)
+        page.goto(BASE + 'course_tb.html?course=' + course)
+        page.select_option('#race', race)
+        summaries[race] = page.locator('#race-profile .race-essence').inner_text()
+        page.locator('.race-report-link').click()
+        assert page.url == BASE + path
+        assert page.locator('article .verdict').inner_text() == summaries[race], race
+        if page.locator('#conclusion').count():
+            assert page.locator('#conclusion .conclusion').inner_text() == summaries[race], race
+        page.goto(BASE + 'research.html')
+        summary = page.locator(f'article:has(h2 a[href="{path}"]) h2 + p')
+        assert summary.inner_text() == summaries[race], race
     for key, url in CLUB_ARTICLES.items():
         page.goto(BASE + 'course_tb.html?course=' + key)
         assert page.locator('#research-content .club-note').get_attribute('href') == url
@@ -192,8 +211,8 @@ def check_tools(browser):
     assert results
     for course,race,copy,content in results:
         check_text(copy + content, (course,race))
-        if race == 'hopeful':
-            assert copy.count(conclusion) == 1
+        if race in summaries:
+            assert copy.count(summaries[race]) == 1, race
         assert 'undefined' not in copy and 'NaN' not in copy
     print('Course × race × settings:', len(results), 'copies')
     page.goto(BASE + 'pace.html')
