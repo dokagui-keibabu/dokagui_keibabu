@@ -148,6 +148,7 @@ def check_tools(browser):
     page = tab(browser)
     page.goto(BASE + HOPEFUL)
     conclusion = page.locator('#conclusion .takeaway').inner_text()
+    assert page.locator('article .verdict').inner_text() == conclusion
     assert page.locator('details table').count() == 2
     for citation in HOPEFUL_CITATIONS:
         assert citation in page.content()
