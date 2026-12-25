@@ -21,10 +21,12 @@
 .result-section h4{font-size:15px;color:#184c49;margin:0 0 9px;display:flex;align-items:center;gap:8px}
 .result-section p{margin:0;line-height:1.8;font-size:14px}
 .result-section .lead{font-size:16px;font-weight:750;color:#173d3a}
-.reason-item{margin:0 0 13px;padding:0 0 12px;border-bottom:1px dashed #dce7e4}
-.reason-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:0}
-.reason-item strong{display:block;font-size:14px;color:#0b655c;margin-bottom:4px}
-.reason-item p{color:#304b4c}
+#reason-cards p{font-size:15px;color:#304b4c;line-height:1.85;line-break:strict}
+#reason-cards p+p{margin-top:.75em}
+#reason-cards strong{font-size:16px;color:#0b655c}
+#course-notes{margin-top:12px;color:#52666b;font-size:14px}
+#course-notes summary{cursor:pointer;padding:8px 0}
+
 .result .warning{margin:10px 0}
 .result .muted-note{font-size:12px;color:#647777;margin-top:8px}
 
@@ -72,6 +74,7 @@ details{border:1px solid #dce8e4;border-radius:12px;padding:10px 14px;margin-top
 })();
 </script>
 <script src="race-context.js"></script>
+<script src="course-synthesis.js"></script>
 <style>
 .structure-bias{width:100%;text-align:left}
 .structure-bias th{width:4em}
@@ -152,7 +155,11 @@ details{border:1px solid #dce8e4;border-radius:12px;padding:10px 14px;margin-top
 <h4 id="pace-title"></h4><p id="pace-good"></p><p id="pace-bad"></p>
 <div class="muted-note">基本展開だけの補足です。コース・馬場の判定に前後TBを重ねて補正しません。</div>
 <a data-transfer href="pace.html">後続の動きと脚質の有利・不利を確認 →</a>
-</section><section class="result-section"><h4>なぜ有利なのか</h4><div id="reason-cards"><div class="reason-item"><strong>① コースと仕掛け</strong><p>京都外回りは3角の上りから4角の下りへ向かう。早めに加速する馬は持続力が問われる。</p></div></div></section><section class="result-section"><h4>△ 不利になりやすい馬</h4><p id="disadvantage">仕掛けに対応できない馬や、加速のタイミングを失う馬は不利になりやすい。</p></section><section class="result-section"><h4>判断が変わる条件・例外</h4><p id="exception">隊列・ペース・まくりは未入力。先行争いなどによって判断は変わる。</p><div id="warnings"></div></section></div></div><button class="btn" id="copy" type="button">分析結果をコピー</button><p class="footer">※これは馬場とコースの条件付き仮説です。基本展開は任意の補足です。勝率・的中を保証しません。<span id="cushion-note">クッション値だけで時計や脚質を断定しません。</span></p></section><section class="panel" id="research-panel"><h2 id="research-title">08｜研究と検証</h2><p id="research-context" class="muted"></p><div id="research-content"><p class="muted">コースの事実／統計／解釈／仮説を分離。研究結果は入力TBを自動上書きしません。</p>
+</section><section class="result-section"><h4>なぜ有利なのか</h4><div id="reason-cards"></div></section><section class="result-section"><h4>△ 不利になりやすい馬</h4><p id="disadvantage">仕掛けに対応できない馬や、加速のタイミングを失う馬は不利になりやすい。</p></section><section class="result-section"><h4>判断が変わる条件・例外</h4><p id="exception">隊列・ペース・まくりは未入力。先行争いなどによって判断は変わる。</p><div id="warnings"></div>
+<details id="course-notes"><summary>発走地点と馬場の補足資料</summary>
+<p id="start-note"></p><p id="surface-note"></p>
+<a id="cushion-source" href="https://www.jra.go.jp/keiba/baba/cushion/" target="_blank" rel="noopener">JRA クッション値</a>
+</details></section></div></div><button class="btn" id="copy" type="button">分析結果をコピー</button><p class="footer">※これは馬場とコースの条件付き仮説です。基本展開は任意の補足です。勝率・的中を保証しません。<span id="cushion-note">クッション値だけで時計や脚質を断定しません。</span></p></section><section class="panel" id="research-panel"><h2 id="research-title">08｜研究と検証</h2><p id="research-context" class="muted"></p><div id="research-content"><p class="muted">コースの事実／統計／解釈／仮説を分離。研究結果は入力TBを自動上書きしません。</p>
 <div class="research-card"><h3>ジャパンC・1枠の検証（2016〜2025年）</h3><div class="stats"><div class="stat"><small>1枠の成績</small><b>5-3-0-8</b></div><div class="stat"><small>1枠の連対率</small><b>50.0%</b></div><div class="stat"><small>1枠好走馬の1〜2番人気</small><b>6 / 8頭</b></div></div><p>JRA公式の過去10年。好走8頭のうち6頭が1〜2番人気。<b>実力上位馬の集中を無視して、枠だけの効果とは断定できない。</b></p><p class="research-source">出典：<a href="https://www.jra.go.jp/keiba/g1/jc/data.html" target="_blank" rel="noopener">JRA ジャパンCデータ分析</a></p></div>
 <div class="research-card"><h3>1枠出走全16頭｜年別一次資料</h3><p class="muted">人気・着順・性齢はJRA各年の結果を基に転記。右端から原典を開けます。「検討メモ」は当サイトの解釈であり、敗因を断定しません。</p><div class="research-scroll"><table class="research-table"><thead><tr><th>年</th><th>馬番</th><th>馬名</th><th>性齢</th><th>人気</th><th>着順</th><th>検討メモ（仮説）</th><th>出典</th></tr></thead><tbody><tr><td>2016</td><td>1</td><td>キタサンブラック</td><td>牡4</td><td>1人気</td><td>1着</td><td>実績上位・逃げ切り</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2016.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2016</td><td>2</td><td>ビッシュ</td><td>牝3</td><td>11人気</td><td>16着</td><td>3歳牝馬・能力適性要検証</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2016.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2017</td><td>1</td><td>シュヴァルグラン</td><td>牡5</td><td>5人気</td><td>1着</td><td>GⅠ好走歴・内でロスなく運ぶ</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2017.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2017</td><td>2</td><td>レイデオロ</td><td>牡3</td><td>2人気</td><td>2着</td><td>ダービー馬・能力上位</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2017.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2018</td><td>1</td><td>アーモンドアイ</td><td>牝3</td><td>1人気</td><td>1着</td><td>三冠牝馬・高速決着に対応</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2018.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2019</td><td>1</td><td>カレンブーケドール</td><td>牝3</td><td>5人気</td><td>2着</td><td>重馬場・斤量53kg</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2019.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2020</td><td>1</td><td>カレンブーケドール</td><td>牝4</td><td>5人気</td><td>4着</td><td>上位3頭は三冠馬・3着とハナ差</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2020.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2021</td><td>1</td><td>ムイトオブリガード</td><td>牡7</td><td>15人気</td><td>16着</td><td>7歳・低人気</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2021.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2021</td><td>2</td><td>コントレイル</td><td>牡4</td><td>1人気</td><td>1着</td><td>三冠馬・能力上位</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2021.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2022</td><td>1</td><td>シムカミル</td><td>牡3</td><td>11人気</td><td>15着</td><td>外国調教馬・適性未確認</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2022.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2022</td><td>2</td><td>オネスト</td><td>牡3</td><td>6人気</td><td>7着</td><td>外国調教馬・適性未確認</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2022.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2023</td><td>1</td><td>リバティアイランド</td><td>牝3</td><td>2人気</td><td>2着</td><td>三冠牝馬・斤量54kg</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2023.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2023</td><td>2</td><td>イクイノックス</td><td>牡4</td><td>1人気</td><td>1着</td><td>世界的実績馬・能力上位</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2023.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2024</td><td>1</td><td>ゴリアット</td><td>せん4</td><td>6人気</td><td>6着</td><td>外国調教馬・勝ち馬と0.5秒差</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2024.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2025</td><td>1</td><td>ジャスティンパレス</td><td>牡6</td><td>5人気</td><td>5着</td><td>6歳・上がり33.5・勝ち馬と0.6秒差</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2025.html" target="_blank" rel="noopener">JRA</a></td></tr><tr><td>2025</td><td>2</td><td>クロワデュノール</td><td>牡3</td><td>2人気</td><td>4着</td><td>ダービー馬・勝ち馬と0.6秒差</td><td><a href="https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2025.html" target="_blank" rel="noopener">JRA</a></td></tr></tbody></table></div></div>
 <div class="research-card"><h3>秋の芝管理と時計</h3><p><b>確認できた事実：</b>JRAの2026年秋・東京馬場概要では、第3回東京終了後に内側中心の約37,000㎡を芝張り替え、9月上旬に洋芝を播種。ジャパンC時期はCコース使用予定。</p><p><b>検証中：</b>秋の芝管理が内枠有利や高速決着をどの程度強めるか。乾燥や散水も年ごとに異なるため、月だけで高速・内有利と断定しない。</p><p class="research-source">出典：<a href="https://www.jra.go.jp/keiba/baba/overview/2026_4-5_tokyo.html" target="_blank" rel="noopener">JRA 2026年秋の東京馬場概要</a></p></div>
@@ -590,20 +597,6 @@ function advantageLine(s,r){
  return `${pos}。${lane}を使い、${speed}${finish}を発揮できること${wet}。`;
 }
 
-function reasonSections(s,r){
- const t=s.tags,wet=s.going==='heavy'||s.going==='bad',hard=s.cushion==='hard'||s.cushion==='semiHard',soft=s.cushion==='soft'||s.cushion==='semiSoft';
- let laneTitle='① 進路とコースの関係';
- let laneText=t.inside==='rail'?'ラチ沿いが極端に伸びる観測がある。3〜4角で内を使い、距離損を抑えながら下りの加速を維持できる馬が有利。ただし包まれるリスクもある。':t.inside==='insidebad'?'内の荒れを避けて進路を選べる馬を評価。3〜4角で外へ出す距離損と、良い走路を使う利点を比較する。':s.tb==='inner'?'内の良い走路を通り、3〜4角の距離損を抑えられる馬を評価。下りでの加速を妨げられないことも重要。':s.tb==='outer'?'外の良い走路を使う利点がある一方、3〜4角を外へ回す距離損も生じる。ロスを補える加速と持続力が必要。':s.tb==='unknown'?'進路TBは未確認。内外差を断定せず、コース構造と進路確保を比較。':'内外差が小さい想定。3角の上りから4角の下り、約404mの平坦な直線に向けて、進路と加速のタイミングを重視する。';
- laneText+=' また4角出口では、馬群の動き次第で内側に進路が生まれる場合がある。最内枠でも包まれると決めつけず、内の距離得と進路確保の可能性を評価する。ただし開くことは保証されない。';
- let posText=t.position==='front'?'前が止まらない観測がある。前方で余力を残し、下りから速度を維持できる馬を優先。後方馬は位置差を埋めにくい。':t.position==='closer'?'差しが届きやすい観測がある。下りから長く脚を使い、直線で進路を確保できる差し馬を評価。外差しが必須とは限らない。':'前残り・差し有利の観測は未指定。隊列や仕掛けのタイミングが分からない段階で、逃げ・差しのどちらかに決め打ちしない。';
- let clock=t.clock==='fast'?'実際に高速時計が出ているため、速い追走と持ち時計の裏付けが重要。':t.clock==='slow'?'時計がかかる観測があるため、走行抵抗への対応と減速耐性を評価。ただしスローペースによる遅い時計とは区別する。':t.clock==='standard'?'走破時計は標準的な水準。高速・低速馬場としての追加補正はせず、コースの基本特性・TB・上がりの観測を重視する。':'走破時計の傾向は未指定。高速適性と消耗耐性の優先度は、当日の時計を見て判断する。';
- let finish=t.finish==='quick'?'上がりが速い観測もあり、直線の再加速と末脚を評価。ただしペースの影響を確認する。':t.finish==='tough'?'上がりがかかる観測もあり、終盤に減速しにくい馬を評価。ただし前半のペース負荷と区別する。':'';
- let surface=s.going==='unknown'?'馬場状態は未確認。良馬場と仮定しない。':wet?'重・不良では接地や走行抵抗への対応が重要になり得る。道悪実績を確認。':s.going==='slightly'?'稍重では水分の影響があり得る。良馬場の時計だけで比較しない。':'良馬場でも芝の含水率や摩耗で走りやすさは変わる。';
- surface+=' '+(hard?(t.clock==='fast'?'硬めのクッション値と高速時計の観測は整合するが、硬さが直接の原因とは断定しない。':'硬めのクッション値だけで高速決着や前残りを断定しない。'):soft?'柔らかめのクッション値は踏み込みの負担に影響し得る。実際の時計を優先する。':s.cushion==='unknown'?'クッション値は未確認。':'クッション値は標準域。硬さ単独では脚質を決めない。');
- return [[laneTitle,laneText],['② 前後の有利不利',posText],['③ 求められるスピードと馬場適性',clock+' '+finish+' '+surface]];
-}
-function renderReasonCards(s,r){const host=document.getElementById('reason-cards');host.replaceChildren();for(const [heading,body] of reasonSections(s,r)){const item=document.createElement('div');item.className='reason-item';const h=document.createElement('strong');h.textContent=heading;const p=document.createElement('p');p.textContent=body;item.append(h,p);host.append(item);}}
-
 const incoming=RaceContext.read();
 function initTransfer(){
  const labels={formation:'隊列',pace:'ペース',shape:'ラップ型'};
@@ -677,18 +670,11 @@ function analyzeNakayamaLong(s){
    slow:'坂や芝の抵抗をこなすパワーとスタミナ、持続力がある馬',
    standard:'',none:''
  }[clock];
- const end={quick:'速い上がりへの対応を確認。',tough:'終盤の減速を抑える力を確認。',none:''}[finish];
- const reasons=[
-   ['① 6回の旋回と進路','枠と実際の走路は別です。内の傷みや外の走りやすさと、外を回る距離損を比較します。'],
-   ['② 仕掛けと直線','直線は310m。前との差、向正面から3〜4角での進出時期、末脚の能力差を比べます。'+(pos?pos+'に注目。':'前後TBは未確認。')],
-   ['③ 時計と必要な能力','折り合い、コーナーで加速して進路を変える機動力、距離をこなす余力、坂でのパワーと持続力が重要。高速でも前有利とは限りません。'+end],
-   ['④ 開催月の確認点',monthResearchText(document.getElementById('season').value,'nakayama')]
- ];
  return {conclusion:'初角までに無理なく位置を取り、勝負所で動いて最後の急坂まで脚を残せるか。',
    advantaged:[route,pos,speed].filter(Boolean).join('。')+'。',
    disadvantage:risk+'。序盤の位置争いや早仕掛けで消耗する馬に注意。',
    exception:'後方でも馬群の凝縮や卓越した末脚、進路次第で届く場合があります。早い進出には距離と消耗の代償があります。',
-   warnings:[],reasons,reason:reasons.map(([,body])=>body).join(' ')};
+   warnings:[]};
 }
 function analyzeNakayamaTurf(s){
  const {position,clock,finish}=s.tags;
@@ -708,18 +694,11 @@ function analyzeNakayamaTurf(s){
    slow:'パワーとスタミナがあり、脚を持続できる馬',
    standard:'',none:''
  }[clock];
- const end={quick:'速い上がりへの対応を確認。',tough:'終盤の減速を抑える力を確認。',none:''}[finish];
- const reasons=[
-  ['① 位置と進路','4回の旋回で内を通る距離の利と、外の芝の走りやすさ・進路の自由を比較。枠と実際の進路は別です。'],
-  ['② 仕掛けと直線','直線は310m。向正面から3〜4角で差を詰める機動力と、早仕掛けによる消耗を比較します。'+(position==='none'?'前後TBは未確認。':pos+'に注目。')],
-  ['③ 時計と必要な能力','先行力・折り合い・コーナリング・持続力と坂に対応するパワー。瞬発力の優先度はペースと仕掛け次第。速い時計だけで前有利、道悪だけで差し有利とは決めません。'+end],
-  ['④ 開催月の確認点',monthResearchText(document.getElementById('season').value,'nakayama')]
- ];
  return {conclusion:'序盤の上りで脚を使いすぎず、勝負所から最後の急坂まで脚を持続できるか。',
    advantaged:[lane,pos,pace].filter(Boolean).join('。')+'。',
    disadvantage:risk+'。序盤の位置争いや早仕掛けで消耗し、最後の坂で失速する馬に注意。',
    exception:'後方でも早めの進出や卓越した末脚で届く場合があります。ラップ型は逃げ馬・競合・後続の動き次第です。',
-   warnings:[],reasons,reason:reasons.map(([,body])=>body).join(' ')};
+   warnings:[]};
 }
 function analyzeNakayama(s){
  const t=s.tags, warnings=[];
@@ -776,39 +755,30 @@ function analyzeSonodaOrNagoya(s,sonoda){
   slow:'砂の抵抗に対応して長く脚を使える馬',
   standard:'',none:''
  }[t.clock];
- const laneText=sonoda?'内は距離を節約できますが砂が深く、外は砂が浅い一方で旋回の距離損が増えます。走りやすさと距離ロスを比較してください。':'内の砂が深いとラチから数頭分外が走りやすい場合があります。砂厚が均一に近く内を使えるなら、6回の旋回で距離を節約できます。内外は実際の進路の評価で、枠順の有利不利とは別です。';
- const positionText=position?position+'に注目。'+(t.position==='front'?'前有利でも逃げ切りを保証しません。':'差しが届く観測と、直線までに前との差を縮められるかを照合します。'):'前後TBは未確認。コース上の距離効率だけで前方・後方のどちらにも利を与えません。';
- const speedText={
-  fast:'高速でも前有利とは限りません。高速巡航後に残る脚を確認します。',
-  slow:'低速でも差し有利とは限りません。砂の抵抗と持続力を比較します。',
-  standard:'標準的な時計。高速・低速を前提にせず、実際の走路と余力を確認します。',
-  none:'馬場速度は未確認。実際の走破時計を確認します。'
- }[t.clock];
- const finishText={quick:'上がりが速い観測。再加速への対応を確認。',tough:'上がりがかかる観測。減速を抑える力を確認。',none:''}[t.finish];
- const ability=sonoda?'序盤の追走力、コーナリング、機動力、スピードの持続力、上り坂や砂の抵抗に対応する力。砂被りへの適性も確認。':'距離適性・スタミナ・折り合い・コーナリング・持続力。速い時計が出る馬場では高速巡航力、緩急のある展開では再加速力も確認します。';
- const seasonText=monthResearchText(document.getElementById('season').value,sonoda?'sonoda':'nagoya');
- const reasons=[['① 砂と走行距離',laneText],['② 前後の傾向',positionText],['③ 時計と上がり',speedText+finishText],['④ 好走に必要な能力',ability],['⑤ 開催月と整備',seasonText]];
  return {
   conclusion:sonoda?'直線213m。勝負所までに位置を取り、砂の負荷と距離ロスを抑えられるか。':'走りやすい砂を選び、6回のコーナーで距離ロスを抑えられるか。',
   advantaged:[route,position,speed].filter(Boolean).join('。')+'。',
   disadvantage:[risk,positionRisk].filter(Boolean).join('。')+'。',
   exception:'砂厚（cm）と実際の走行抵抗は別です。湿り・締まり・整備履歴、騎手の進路選択、実走データを照合してください。',
-  warnings:[],reasons,reason:reasons.map(([,body])=>body).join(' ')
+  warnings:[]
  };
 }
-function localSandSurface(s,k){
+function dirtObservations(){
  const moisture=['moist-goal','moist-corner'].map(id=>{
    const input=document.getElementById(id);
    return input.value && input.validity.valid?input.value+'%':'未確認';
  });
  const treatment=document.getElementById('dirt-treatment').value;
+ return '含水率（ゴール前／4角） '+moisture.join('／')+'。凍結防止剤は'+treatment+'。';
+}
+function localSandSurface(s,k){
  const message=k==='sonoda1400'?(s.going==='good'?'深い内が負荷になる場合は走りやすい進路を選べる馬に注目。':'状態名だけで内外・前後TBや時計を決めず、砂の締まり、キックバック、実際の走行ラインと時計を確認。'):'雨で脚抜きが良くなると時計が出やすい場合があります。乾燥して抵抗が大きければ、ダート適性・スタミナ・減速を抑える力に注目。馬場状態の表示だけで時計や前後TBを決めません。';
- return {text:message+'含水率（ゴール前／4角） '+moisture.join('／')+'。凍結防止剤は'+treatment+'。',check:''};
+ return {text:message+dirtObservations(),check:''};
 }
 function surfaceTrend(s,k){
  if(k==='nagoya2000'||k==='sonoda1400')return localSandSurface(s,k);
  const dirt=['chukyo1800','nakayama1200','urawa2000'].includes(k);
- if(dirt){const going=s.going;return {text:going==='unknown'?'馬場状態未確認。時計傾向は実測待ち。':going==='good'?'良でも砂質・整備・含水率によって時計は変わる。':k==='urawa2000'?'湿った砂への適性を確認する。浦和固有の時計との関係は未検証。':'含水率・整備と当日の実測時計を照合する。',check:going==='unknown'?'': '同じ砂条件での追走力・終盤の持続力を確認。'};}
+ if(dirt){const going=s.going;return {text:dirtObservations()+(going==='unknown'?'馬場状態未確認。時計傾向は実測待ち。':going==='good'?'良でも砂質・整備・含水率によって時計は変わる。':k==='urawa2000'?'湿った砂への適性を確認する。浦和固有の時計との関係は未検証。':'含水率・整備と当日の実測時計を照合する。'),check:going==='unknown'?'': '同じ砂条件での追走力・終盤の持続力を確認。'};}
  const cv=s.cushion, going=s.going, clock=s.tags.clock;
  const c={unknown:'クッション値未確認。反発の傾向は推定しない。',hard:'硬め：反発が大きい測定区分。',semiHard:'やや硬め：標準より反発が大きい測定区分。',normal:'標準域：JRAの参考区分上の標準。',semiSoft:'やや柔らかめ：標準より反発が小さい測定区分。',soft:'柔らかめ：反発が小さい測定区分。'}[cv];
  const g=going==='unknown'?'芝の馬場状態未確認。':going==='good'?'良でも含水率・芝・路盤によって走りやすさは異なる。':going==='slightly'?'稍重では乾いた良馬場と比べ時計や接地が変わる可能性。':'重・不良の芝では道悪での走行実績・減速耐性と当日の時計を確認する。';
@@ -818,12 +788,31 @@ function surfaceTrend(s,k){
  const check=(going==='heavy'||going==='bad'||going==='slightly'?'水分のある芝での実績を照合。 ':'')+(cv==='hard'||cv==='semiHard'?'高めの反発条件での走行実績・持ち時計を確認。':cv==='soft'||cv==='semiSoft'?'低めの反発条件での走行実績・接地や速度維持を確認。':cv==='normal'?'標準域でも当日の時計を照合。':'');
  return {text:g+' '+c+' '+(clock==='none'?'馬場速度は未確認のまま。':'実測時計の観測を優先。')+' クッション値から内外・前後TBを決めない。',check};
 }
-function addReason(title,body,links=false){const d=document.createElement('div');d.className='reason-item';const st=document.createElement('strong');st.textContent=title;const para=document.createElement('p');para.textContent=body;d.append(st,para);if(links){const p=document.createElement('p');p.className='muted-note';const a=document.createElement('a');a.href='https://www.jra.go.jp/keiba/baba/cushion/';a.target='_blank';a.rel='noopener';a.textContent='JRA クッション値';p.append(a);d.append(p);}document.getElementById('reason-cards').append(d);}
-function render(){renderRaceProfile();const raw=selected(),resolved=resolveLane(raw),s=resolved.effective,isChukyo=courseSelectEl.value==='chukyo1800',isNakayama=courseSelectEl.value==='nakayama1200',isNakayamaLong=courseSelectEl.value==='nakayama2500',isNakayamaTurf=isNakayamaLong||courseSelectEl.value==='nakayama2000',isSonoda=courseSelectEl.value==='sonoda1400',localSand=isSonoda||courseSelectEl.value==='nagoya2000',isDirt=localSand||isChukyo||isNakayama||courseSelectEl.value==='urawa2000',isTokyo=venueEl.value==='tokyo',isLong=courseSelectEl.value==='kyoto3200',isHanshin=courseSelectEl.value==='hanshin1600',r=isNakayamaLong?analyzeNakayamaLong(s):isNakayamaTurf?analyzeNakayamaTurf(s):localSand?analyzeSonodaOrNagoya(s,isSonoda):isHanshin?analyzeHanshin(s):isNakayama?analyzeNakayama(s):isChukyo?analyzeChukyo(s):isDirt?analyzeUrawa(s):isTokyo?analyzeTokyo(s):isLong?analyzeLong(s):analyze(s);if(!isChukyo&&(s.tb==='unknown'||s.going==='unknown'))r.warnings.push('当日の進路TBまたは馬場状態が未確認。コースの基礎傾向を示し、当日の有利不利は確定しない。');const tagLabels=TAGS.map(t=>t.options.find(x=>x[0]===raw.tags[t.key])?.[1]).filter(x=>x!=='指定なし');const summary=`${(localSand||isNakayamaTurf)?RaceContext.courses[courseSelectEl.value][0]:isHanshin?'阪神 芝1600m（外）':isChukyo?'中京 ダート1800m':isNakayama?'中山 ダート1200m':isDirt?'浦和 ダート2000m':isTokyo?'東京 芝2400m':isLong?'京都 芝3200m（外）':'京都 芝1600m（外）'}${selectedRace()?'・'+selectedRace()[1]:''} ／ ${TB[raw.tb]} ／ ${GOING[s.going]}${isDirt?'':' ／ '+CUSHION[s.cushion]}${tagLabels.length?' ／ '+tagLabels.join('・'):' ／ 特徴タグ指定なし'}`;const trend=surfaceTrend(raw,courseSelectEl.value);const posLabel={front:'前有利',closer:'差し有利',none:'前後未確認'}[s.tags.position];const laneLabel=resolved.conflict?'内外判定保留（観測不一致）':{inner:'内有利',outer:'外有利',flat:'内外フラット',unknown:'内外未確認'}[s.tb];const quadrants={inner_front:'内前有利',inner_closer:'内差し有利',outer_front:'外前有利',outer_closer:'外差し有利'};const label=quadrants[s.tb+'_'+s.tags.position]||laneLabel+'・'+posLabel;const speed={fast:'高速',standard:'標準',slow:'低速',none:'未確認'}[s.tags.clock];const originalConclusion=r.conclusion;r.conclusion=label+'｜馬場速度：'+speed+((isHanshin||isNakayama)?'':'\n'+originalConclusion);if(resolved.conflict)r.warnings.unshift('基本TBと局所観測が食い違うため、内外の有利不利は保留。区間・時間帯・対象レースを確認。');if(resolved.observation){r.disadvantage+=' '+(resolved.conflict?'内外の走路差は判定保留。':raw.tags.inside==='insidebad'?'荒れて伸びにくい区間を通り続ける馬は注意。':'局所的な内ラチ沿いの利点は進路確保できる場合に限る。');}r.advantaged=(isNakayamaTurf||isDirt||isTokyo||isLong||isHanshin)?r.advantaged:advantageLine(s,r);if(resolved.observation&&!resolved.conflict)r.advantaged+=' '+resolved.observation;if(trend.check)r.advantaged+=' '+trend.check;document.getElementById('conditions').textContent=summary+' ／ '+document.getElementById('season').selectedOptions[0].text;document.getElementById('conclusion').textContent=r.conclusion;document.getElementById('advantaged').textContent=r.advantaged;if(localSand||isNakayamaTurf){
- document.getElementById('reason-cards').replaceChildren();
- for(const [title,body] of r.reasons)addReason(title,body);
-}else if(isDirt||isTokyo||isLong||isHanshin){const host=document.getElementById('reason-cards');host.replaceChildren();for(const [h,b] of [['① コースと進路',r.laneText],['② 開催月の確認点',r.seasonText],['③ 求められる能力',(isHanshin?'大きな外回り・下りからの加速・長い直線と急坂。 ':isNakayama?'高速の位置取り争い・短い直線・急坂。位置取りと消耗管理を両立する。 ':isChukyo?'下りのスパイラルカーブ・直線の急坂。 ':isDirt?'小回り・短い直線。先行争いと中盤の進出を比較。 ':isLong?'淀の坂を2回越え、折り合いと仕掛けが重要。 ':'東京芝2400mは長い直線の上り坂を越えてからも脚が必要。 ')+r.ability+'を重視。'+(s.tags.clock==='standard'?' 走破時計は標準的な水準。高速・低速馬場としての追加補正はせず、コースの基本特性・TB・上がりの観測を重視する。':s.tags.clock==='none'?' 走破時計の傾向は未指定。馬場速度の評価は保留する。':'')]]){const d=document.createElement('div');d.className='reason-item';const st=document.createElement('strong');st.textContent=h;const para=document.createElement('p');para.textContent=b;d.append(st,para);host.append(d);}}else {renderReasonCards(s,r);if(document.getElementById('season').value!=='unknown'){const item=document.createElement('div');item.className='reason-item';const heading=document.createElement('strong');heading.textContent='④ 開催月の確認点（京都）';const para=document.createElement('p');para.textContent=monthResearchText(document.getElementById('season').value,'kyoto');item.append(heading,para);document.getElementById('reason-cards').append(item);}}if(resolved.observation)addReason('局所観測｜基本TBとの照合',resolved.conflict?'観測不一致のため内外判定を保留。局所観測がどの区間・時間帯のものか確認し、内外の優劣を再評価する。':resolved.observation);addReason(localSand?'砂の状態と走行抵抗':'馬場状態・クッション値の傾向',trend.text,!isDirt);document.getElementById('disadvantage').textContent=r.disadvantage;document.getElementById('exception').textContent=r.exception;const w=document.getElementById('warnings');w.replaceChildren();for(const msg of r.warnings){const el=document.createElement('div');el.className='warning';el.textContent='確認ポイント：'+msg;w.append(el);}const startItem=document.createElement('div');startItem.className='reason-item';const startHeading=document.createElement('strong');startHeading.textContent='序盤｜最初のコーナーまで';const startPara=document.createElement('p');startPara.textContent=startApproachText(courseSelectEl.value);startItem.append(startHeading,startPara);document.getElementById('reason-cards').append(startItem);r.reason+=' '+trend.text+' '+resolved.observation+' '+startApproachText(courseSelectEl.value);window.latestResult={paceSupplement:renderTransfer(raw),summary:document.getElementById('conditions').textContent,...r};renderResearch();}
-async function copyResult(){const r=window.latestResult,race=selectedRace(),report=race&&RACE_REPORTS[race[0]];const str=['【コース×TB分析】','ドカ食い競馬部 Ver.6.5',r.summary,...(race?[report?'レース別基礎分析：'+report.title+'\n'+report.essence+'\nコース全般では：'+report.general+'\nこのレースでは：'+report.specific+'\n考察：'+report.reason+'\n※当日のTBとは別。':'レース別基礎分析：'+race[1]+(courseSelectEl.value==='sonoda1400'?'｜'+sonodaStatus(race[0]):race[0]==='nagoyaDaishoten'?'｜'+nagoyaStatus:'（研究未完了）')+(courseSelectEl.value==='nagoya2000'?nagoyaRaces:'')]:[]),...(structureRows[courseSelectEl.value]?[document.querySelector('.structure-bias').parentElement.innerText]:[]),...(['sonoda1400','nagoya2000'].includes(courseSelectEl.value)?[rainStudy.title+'\n'+rainStudy.body]:[]),'結論：'+r.conclusion,...(r.paceSupplement?[r.paceSupplement]:[]),'有利：'+document.getElementById('advantaged').innerText,'理由：'+document.getElementById('reason-cards').innerText,'不利：'+r.disadvantage,'例外：'+r.exception,...r.warnings.map(w=>'確認：'+w)].join('\n\n');try{await navigator.clipboard.writeText(str);window.dkTrackSuccessfulCopy?.();document.getElementById('copy').textContent='コピーしました';setTimeout(()=>document.getElementById('copy').textContent='分析結果をコピー',1800);}catch(e){let a=document.getElementById('manual-copy');if(!a){a=document.createElement('textarea');a.id='manual-copy';a.readOnly=true;a.style.cssText='display:block;width:100%;min-height:180px;margin-top:12px;font-size:16px;';a.setAttribute('aria-label','コピー用の分析結果');document.getElementById('copy').after(a);}a.value=str;a.focus();a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){a.remove();window.dkTrackSuccessfulCopy?.();}document.getElementById('copy').textContent=ok?'コピーしました':'自動コピー不可：表示された全文をコピー';}}
+function renderSynthesis(raw,resolved,r,trend,isDirt){
+ const key=courseSelectEl.value;
+ const lines=CourseSynthesis.build(key,raw,resolved,document.getElementById('season').value,
+   document.getElementById('dirt-treatment').value);
+ const host=document.getElementById('reason-cards');
+ host.replaceChildren(...lines.map((line,index)=>{
+   const p=document.createElement('p');
+   const text=index===lines.length-1?p.appendChild(document.createElement('strong')):p;
+   text.textContent=line;
+   return p;
+ }));
+ r.reason=lines.join('\n\n');
+ const start=startApproachText(key);
+ document.getElementById('start-note').textContent=start;
+ document.getElementById('surface-note').textContent=trend.text;
+ const source=document.getElementById('cushion-source');
+ source.hidden=isDirt;
+ r.notes=[start,trend.text];
+ if(!isDirt)r.notes.push(source.textContent+' '+source.href);
+}
+function render(){renderRaceProfile();const raw=selected(),resolved=resolveLane(raw),s=resolved.effective,isChukyo=courseSelectEl.value==='chukyo1800',isNakayama=courseSelectEl.value==='nakayama1200',isNakayamaLong=courseSelectEl.value==='nakayama2500',isNakayamaTurf=isNakayamaLong||courseSelectEl.value==='nakayama2000',isSonoda=courseSelectEl.value==='sonoda1400',localSand=isSonoda||courseSelectEl.value==='nagoya2000',isDirt=localSand||isChukyo||isNakayama||courseSelectEl.value==='urawa2000',isTokyo=venueEl.value==='tokyo',isLong=courseSelectEl.value==='kyoto3200',isHanshin=courseSelectEl.value==='hanshin1600',r=isNakayamaLong?analyzeNakayamaLong(s):isNakayamaTurf?analyzeNakayamaTurf(s):localSand?analyzeSonodaOrNagoya(s,isSonoda):isHanshin?analyzeHanshin(s):isNakayama?analyzeNakayama(s):isChukyo?analyzeChukyo(s):isDirt?analyzeUrawa(s):isTokyo?analyzeTokyo(s):isLong?analyzeLong(s):analyze(s);if(!isChukyo&&(s.tb==='unknown'||s.going==='unknown'))r.warnings.push('当日の進路TBまたは馬場状態が未確認。コースの基礎傾向を示し、当日の有利不利は確定しない。');const tagLabels=TAGS.map(t=>t.options.find(x=>x[0]===raw.tags[t.key])?.[1]).filter(x=>x!=='指定なし');const summary=`${(localSand||isNakayamaTurf)?RaceContext.courses[courseSelectEl.value][0]:isHanshin?'阪神 芝1600m（外）':isChukyo?'中京 ダート1800m':isNakayama?'中山 ダート1200m':isDirt?'浦和 ダート2000m':isTokyo?'東京 芝2400m':isLong?'京都 芝3200m（外）':'京都 芝1600m（外）'}${selectedRace()?'・'+selectedRace()[1]:''} ／ ${TB[raw.tb]} ／ ${GOING[s.going]}${isDirt?'':' ／ '+CUSHION[s.cushion]}${tagLabels.length?' ／ '+tagLabels.join('・'):' ／ 特徴タグ指定なし'}`;const trend=surfaceTrend(raw,courseSelectEl.value);const posLabel={front:'前有利',closer:'差し有利',none:'前後未確認'}[s.tags.position];const laneLabel=resolved.conflict?'内外判定保留（観測不一致）':{inner:'内有利',outer:'外有利',flat:'内外フラット',unknown:'内外未確認'}[s.tb];const quadrants={inner_front:'内前有利',inner_closer:'内差し有利',outer_front:'外前有利',outer_closer:'外差し有利'};const label=quadrants[s.tb+'_'+s.tags.position]||laneLabel+'・'+posLabel;const speed={fast:'高速',standard:'標準',slow:'低速',none:'未確認'}[s.tags.clock];const originalConclusion=r.conclusion;r.conclusion=label+'｜馬場速度：'+speed+((isHanshin||isNakayama)?'':'\n'+originalConclusion);if(resolved.conflict)r.warnings.unshift('基本TBと局所観測が食い違うため、内外の有利不利は保留。区間・時間帯・対象レースを確認。');if(resolved.observation){r.disadvantage+=' '+(resolved.conflict?'内外の走路差は判定保留。':raw.tags.inside==='insidebad'?'荒れて伸びにくい区間を通り続ける馬は注意。':'局所的な内ラチ沿いの利点は進路確保できる場合に限る。');}r.advantaged=(isNakayamaTurf||isDirt||isTokyo||isLong||isHanshin)?r.advantaged:advantageLine(s,r);if(resolved.observation&&!resolved.conflict)r.advantaged+=' '+resolved.observation;if(trend.check)r.advantaged+=' '+trend.check;document.getElementById('conditions').textContent=summary+' ／ '+document.getElementById('season').selectedOptions[0].text;document.getElementById('conclusion').textContent=r.conclusion;document.getElementById('advantaged').textContent=r.advantaged;
+ renderSynthesis(raw,resolved,r,trend,isDirt);
+ document.getElementById('disadvantage').textContent=r.disadvantage;document.getElementById('exception').textContent=r.exception;const w=document.getElementById('warnings');w.replaceChildren();for(const msg of r.warnings){const el=document.createElement('div');el.className='warning';el.textContent='確認ポイント：'+msg;w.append(el);}
+ window.latestResult={paceSupplement:renderTransfer(raw),summary:document.getElementById('conditions').textContent,...r};renderResearch();}
+async function copyResult(){const r=window.latestResult,race=selectedRace(),report=race&&RACE_REPORTS[race[0]];const str=['【コース×TB分析】','ドカ食い競馬部 Ver.6.5',r.summary,...(race?[report?'レース別基礎分析：'+report.title+'\n'+report.essence+'\nコース全般では：'+report.general+'\nこのレースでは：'+report.specific+'\n考察：'+report.reason+'\n※当日のTBとは別。':'レース別基礎分析：'+race[1]+(courseSelectEl.value==='sonoda1400'?'｜'+sonodaStatus(race[0]):race[0]==='nagoyaDaishoten'?'｜'+nagoyaStatus:'（研究未完了）')+(courseSelectEl.value==='nagoya2000'?nagoyaRaces:'')]:[]),...(structureRows[courseSelectEl.value]?[document.querySelector('.structure-bias').parentElement.innerText]:[]),...(['sonoda1400','nagoya2000'].includes(courseSelectEl.value)?[rainStudy.title+'\n'+rainStudy.body]:[]),'結論：'+r.conclusion,...(r.paceSupplement?[r.paceSupplement]:[]),'有利：'+document.getElementById('advantaged').innerText,'なぜ有利なのか\n'+r.reason,'不利：'+r.disadvantage,'例外：'+r.exception,...r.warnings.map(w=>'確認：'+w),'発走地点と馬場の補足資料\n'+r.notes.join('\n')].join('\n\n');try{await navigator.clipboard.writeText(str);window.dkTrackSuccessfulCopy?.();document.getElementById('copy').textContent='コピーしました';setTimeout(()=>document.getElementById('copy').textContent='分析結果をコピー',1800);}catch(e){let a=document.getElementById('manual-copy');if(!a){a=document.createElement('textarea');a.id='manual-copy';a.readOnly=true;a.style.cssText='display:block;width:100%;min-height:180px;margin-top:12px;font-size:16px;';a.setAttribute('aria-label','コピー用の分析結果');document.getElementById('copy').after(a);}a.value=str;a.focus();a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){a.remove();window.dkTrackSuccessfulCopy?.();}document.getElementById('copy').textContent=ok?'コピーしました':'自動コピー不可：表示された全文をコピー';}}
 if(typeof module!=='undefined')module.exports={analyze};
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{initTransfer();init();});
 </script>
