@@ -7,6 +7,14 @@ from playwright.sync_api import sync_playwright
 from course_guides import BASE, errors, serve
 
 
+def transfer(page, selector='a[data-transfer]'):
+    link = page.locator(selector).first
+    target = link.evaluate('a=>a.href')
+    link.click()
+    # course_tb.html restores incoming controls on DOMContentLoaded.
+    page.wait_for_url(target, wait_until='domcontentloaded')
+
+
 def forecast(page):
     page.click('#analyze')
     assert page.is_visible('#result') and not page.is_visible('#grades')
@@ -33,7 +41,7 @@ def hopeful(page, width):
         page.select_option('#'+prefix+key, value)
     for key in ('tb-outer','tag-inside-insidebad','tag-clock-fast','tag-finish-quick'):
         page.click('label[for="'+key+'"]')
-    page.locator('a[data-transfer]').first.click()
+    transfer(page)
     invalidated(page)
     page.click('#event [data-value=base]')
     s = forecast(page)
@@ -41,10 +49,16 @@ def hopeful(page, width):
                                 '上がりが速い', '有利な脚質：逃げ・先行', '傷んだ内を避け',
                                 '該当する参考レースなし', '単騎・S・中緩み型'))
     assert 'マイラーズ' not in s and '宝塚記念' not in s
+    assert '前方の位置取りの利を保ったまま' in s and '折り合いと再加速の鋭さ' in s
+    assert '卓越した末脚' in page.inner_text('[data-section="03"]') and '卓越した末脚' in s
+    page.click('#pace [data-value=H]')
+    h = forecast(page)
+    assert '速い序盤に耐える力と、再加速後の持続力' in h
     page.click('#pace [data-value=M]')
     invalidated(page)
     m = forecast(page)
     assert '単騎・M・中緩み型' in m and '条件次第：中団' in m and m != s
+    assert '追走力と終盤の余力の両立' in m and '平均ペースの追走' in m
     page.click('#copy')
     page.wait_for_function("document.querySelector('#copyStatus').textContent.includes('コピーしました')")
     assert page.evaluate('navigator.clipboard.readText()') == m
@@ -57,20 +71,20 @@ def hopeful(page, width):
     assert page.is_visible('#grades') and page.locator('.mark.adjusted').count()
     assert page.locator('.mark.changed').count()
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    page.locator('#track a[data-transfer]').click()
+    transfer(page,'#track a[data-transfer]')
     for key, value in [('race','hopeful'),('going','slightly'),('cushion','semiSoft'),('season','12'),
                        ('course','nakayama2000'),('pace-pace','M'),('pace-formation','tanki'),('pace-shape','lull')]:
         assert page.input_value('#'+key)==value
     for key in ('tb-outer','tag-inside-insidebad','tag-clock-fast','tag-finish-quick','tag-position-closer'):
         assert page.is_checked('#'+key)
     assert '早め押し上げ' in page.inner_text('#transfer-event')
-    page.locator('a[data-transfer]').first.click()
+    transfer(page)
     assert forecast(page)==f
     page.click('#reset')
     invalidated(page)
     text = forecast(page)
     assert '未確認・指定なし' in text and '基本展開は未確定' in text and 'ホープフル' not in text
-    print(width, 'px: Hopeful S/M, clipboard, two-way transfer, unknowns and reset OK')
+    print(width, 'px: Hopeful S/M/H, clipboard, two-way transfer, unknowns and reset OK')
 
 
 def check_references(page):
@@ -103,10 +117,10 @@ def records(page, folder):
     page.fill('#moist-goal','12.3')
     page.fill('#moist-corner','0')
     page.select_option('#clock','slow')
-    page.locator('#track a[data-transfer]').click()
+    transfer(page,'#track a[data-transfer]')
     assert [page.input_value('#'+k) for k in ('moist-goal','moist-corner','dirt-treatment','race','season')]==[
         '12.3','0','散布なし','hyogoGT','11']
-    page.locator('a[data-transfer]').first.click()
+    transfer(page)
     page.click('#recordPanel > summary')
     page.fill('#memo','テスト, "引用"\n2行目')
     saved = forecast(page)
@@ -148,18 +162,22 @@ def records(page, folder):
 
 
 def all_courses(page):
+    steep = {'nakayama1200','nakayama2000','nakayama2500','hanshin1600','chukyo1800'}
     for course in page.evaluate('Object.keys(RaceContext.courses)'):
         page.goto(BASE+'pace.html?course='+course+
                   '&going=bad&tb=inner&inside=rail&formation=kyogo&pace=H&shape=steady&bias=front'
                   '&event=makuri&season=7&clock=standard&finish=tough&moist-goal=4.7&cushion=soft')
         page.select_option('#raceId',index=1)
         expected=page.evaluate('state')
-        page.locator('a[data-transfer]').first.click()
-        assert page.input_value('#course')==course
+        transfer(page)
+        assert page.input_value('#course')==course, (course,page.url,page.input_value('#course'))
         assert page.input_value('#race')==expected['raceId']
-        page.locator('a[data-transfer]').first.click()
-        page.wait_for_selector('#analyze')
+        transfer(page)
         assert page.evaluate('state')==expected,course
+        text = forecast(page)
+        abilities = page.inner_text('[data-section="04"]')
+        assert ('パワー' in abilities) == (course in steep),course
+        assert ('パワー' in text) == (course in steep),course
     print('All course and surface round-trips OK')
 
 
@@ -178,6 +196,8 @@ def all_cases(page):
         for(const row of expected){
           if(f.verdicts.filter(([,v])=>v.includes(row.style)).length!==1)throw Error(row.style);
         }
+        const hasDisadvantage=f.verdicts[2][1]!=='明確な該当なし';
+        if(report().includes('卓越した末脚')!==hasDisadvantage)throw Error('exception');
         if(f.verdicts.some(([k,v])=>!report().includes(k+'：'+v)))throw Error('copy');
         if(report().includes('2軸')||report().includes('スタミナ｜'))throw Error('research');
       }
