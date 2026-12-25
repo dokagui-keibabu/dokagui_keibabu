@@ -31,24 +31,25 @@
 header h1,.paper h2 {text-wrap:balance}
 .report-back a {color:#116f69;text-underline-offset:3px}
 
-/* ホープフルSの結論・集計・考察 */
-.hopeful .paper p {margin-block:12px;line-height:1.85}
-.hopeful .paper :is(.tag,.key-label) {margin-block:0 6px}
+/* レース別の結論・集計・考察 */
+:is(.hopeful,.race-study) .paper p {margin-block:12px;line-height:1.85}
+:is(.hopeful,.race-study) .paper :is(.tag,.key-label) {margin-block:0 6px}
 .hopeful .paper :is(.verdict,.takeaway) {margin-top:0;line-height:1.75}
-.hopeful .paper :is(.verdict,.takeaway) strong {
+:is(.hopeful,.race-study) .paper :is(.verdict,.takeaway) strong {
   display:inline-block;
   width:100%;
   margin-bottom:6px;
   text-wrap:balance;
 }
-.hopeful .paper strong {
+.hopeful .paper strong,
+.race-study .paper :is(.verdict,.finding,.focus,.conclusion) strong {
   color:#953839;
   font-size:clamp(17px,2.2vw,20px);
   font-weight:800;
   line-height:1.6;
 }
-.hopeful .paper .focus {margin-block:14px;text-wrap:balance}
-.hopeful .paper .finding {
+:is(.hopeful,.race-study) .paper .focus {margin-block:14px;text-wrap:balance}
+:is(.hopeful,.race-study) .paper .finding {
   margin:16px 0 8px;
   padding:10px 12px;
   border-left:3px solid #86b5af;
@@ -56,12 +57,17 @@ header h1,.paper h2 {text-wrap:balance}
   font-size:15px;
   line-height:1.7;
 }
-.hopeful .paper .finding strong {font-size:17px;white-space:nowrap}
-.hopeful .paper h3 {color:#15574d;margin-top:24px;text-wrap:balance}
-.hopeful .paper .table-wrap {margin-block:10px 14px}
-.hopeful .paper thead {background:#f1f5f5}
-.hopeful .paper .small {line-height:1.7}
-.hopeful .paper details {border-bottom:1px solid #d6e4e2}
+:is(.hopeful,.race-study) .paper .finding strong {font-size:17px;white-space:nowrap}
+:is(.hopeful,.race-study) .paper h3 {color:#15574d;margin-top:24px;text-wrap:balance}
+:is(.hopeful,.race-study) .paper .table-wrap {margin-block:10px 14px}
+:is(.hopeful,.race-study) .paper thead {background:#f1f5f5}
+:is(.hopeful,.race-study) .paper .small {line-height:1.7}
+:is(.hopeful,.race-study) .paper details {border-bottom:1px solid #d6e4e2}
 @media (min-width:640px) {
   .hopeful .scroll-note {display:none}
 }
+
+.race-study .paper .verdict {margin-top:0;line-height:1.75}
+.race-study .paper .takeaway strong {font-size:clamp(16px,2vw,18px);line-height:1.6}
+.race-study .paper .data :is(th,td) {overflow-wrap:normal}
+.race-study .paper p {text-wrap:pretty}
