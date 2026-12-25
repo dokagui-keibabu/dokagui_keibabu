@@ -19,11 +19,14 @@ def forecast(page):
     page.click('#analyze')
     assert page.is_visible('#result') and not page.is_visible('#grades')
     assert page.locator('#result [data-section]').count() == 4
+    assert page.locator('[data-section="02"] p').count()==1
     assert not page.locator('#result select,#result input').count()
     text = page.input_value('#copyText')
     assert all(x not in text for x in ('2軸', '位置｜', 'スタミナ｜', 'undefined', 'NaN', '＋＋'))
     assert page.evaluate("""text=>Array.from(document.querySelectorAll('#result .verdict, #result .recommend'))
         .every(el=>text.includes(el.innerText.replaceAll('\\n','：')))""", text)
+    paragraph=page.locator('[data-section="02"] p')
+    assert paragraph.inner_text().replace('\n','') in text.replace('\n','')
     return text
 
 
@@ -43,11 +46,14 @@ def hopeful(page, width):
         page.click('label[for="'+key+'"]')
     transfer(page)
     invalidated(page)
+    assert page.is_disabled('#analyze') and page.locator('#season').count()==0
+    assert '中山' in page.inner_text('#trackSummary')
     page.click('#event [data-value=base]')
     s = forecast(page)
-    assert all(v in s for v in ('ホープフルステークス', '12月', '稍重', 'やや柔らかめ', '非常に速い',
+    assert all(v in s for v in ('ホープフルステークス', '稍重', 'やや柔らかめ', '非常に速い',
                                 '上がりが速い', '有利な脚質：逃げ・先行', '傷んだ内を避け',
                                 '該当する参考レースなし', '単騎・S・中緩み型'))
+    assert '12月' not in s and page.evaluate('state.season')=='12'
     assert 'マイラーズ' not in s and '宝塚記念' not in s
     assert '前方の位置取りの利を保ったまま' in s and '折り合いと再加速の鋭さ' in s
     assert '卓越した末脚' in page.inner_text('[data-section="03"]') and '卓越した末脚' in s
@@ -62,6 +68,7 @@ def hopeful(page, width):
     page.click('#copy')
     page.wait_for_function("document.querySelector('#copyStatus').textContent.includes('コピーしました')")
     assert page.evaluate('navigator.clipboard.readText()') == m
+    page.click('#track > summary')
     page.select_option('#bias', 'closer')
     invalidated(page)
     page.click('#event [data-value=early]')
@@ -82,9 +89,77 @@ def hopeful(page, width):
     assert forecast(page)==f
     page.click('#reset')
     invalidated(page)
-    text = forecast(page)
-    assert '未確認・指定なし' in text and '基本展開は未確定' in text and 'ホープフル' not in text
+    assert page.is_disabled('#analyze')
+    assert page.locator('.inputs button[aria-pressed=true]').count()==0
+    assert not page.is_visible('#courseChoice')
+    assert '未指定' not in page.inner_text('.inputs')
+    for key,value in [('formation','tanki'),('pace','S'),('shape','lull'),('event','base')]:
+        assert page.is_disabled('#analyze')
+        page.click(f'#{key} [data-value="{value}"]')
+    assert '後続の動きなし' in forecast(page)
     print(width, 'px: Hopeful S/M/H, clipboard, two-way transfer, unknowns and reset OK')
+
+
+def scenarios(page):
+    page.goto(BASE+'pace.html')
+    assert page.locator('.inputs .segments').evaluate_all('els=>els.map(e=>e.id)')==[
+        'formation','pace','shape','event']
+    for key,value in [('formation','tanki'),('pace','S'),('shape','lull'),('event','base')]:
+        assert page.is_disabled('#analyze')
+        page.tap(f'#{key} [data-value="{value}"]')
+    page.tap('#track > summary')
+    assert page.locator('#track select:visible').evaluate_all('els=>els.map(e=>e.id)')==[
+        'courseChoice','going','tb','bias']
+    page.select_option('#courseChoice','nakayama2000')
+    page.select_option('#tb','flat')
+    page.tap('#track > summary')
+    assert '内外フラット' in page.inner_text('#trackSummary')
+    forecast(page)
+    story='[data-section="02"] p'
+    flat=page.inner_text(story)
+    assert '310m' in flat and '内外の伸びに差がなければ' in flat
+    front=page.locator('.verdict').all_inner_texts()
+    page.tap('#track > summary')
+    page.select_option('#tb','unknown')
+    page.tap('#advanced > summary')
+    page.select_option('#inside','insidebad')
+    invalidated(page)
+    page.tap('#track > summary')
+    assert '内が荒れて伸びない' in page.inner_text('#trackSummary')
+    forecast(page)
+    inside=page.inner_text(story)
+    assert '最短距離' in inside and '傷んだ内を避け' in inside
+    assert page.locator('.verdict').all_inner_texts()==front
+    page.tap('#pace [data-value=M]')
+    page.tap('#track > summary')
+    page.select_option('#inside','none')
+    page.select_option('#bias','closer')
+    page.tap('#track > summary')
+    forecast(page)
+    closer=page.inner_text(story)
+    assert all(w in closer for w in ['逃げ馬','中団','4角','急坂'])
+    assert '逃げ・中団' in page.inner_text('.verdict.plus')
+    assert len({flat,inside,closer})==3
+    print('390 px: three Nakayama narratives, summary and input order OK')
+
+
+def partial_record(page):
+    page.evaluate("""() => {
+      localStorage.setItem(KEY,JSON.stringify([{id:'partial', version:VERSION, analysis:'保存時の考察',
+        state:RaceContext.normalize({formation:'tanki', pace:'S', shape:'lull', season:'12'}), fields:{}}]))
+    }""")
+    page.reload()
+    page.click('#recordPanel > summary')
+    page.click('[data-open="partial"]')
+    assert '保存時の考察' in page.input_value('#recordPreview')
+    page.click('#reuseLegacy')
+    assert page.is_disabled('#analyze') and page.evaluate("state.event==='unknown' && state.season==='12'")
+    page.click('#event [data-value=base]')
+    forecast(page)
+    page.click('#save')
+    assert page.evaluate("getAll().length===2 && getAll()[0].analysis==='保存時の考察'")
+    page.evaluate("localStorage.clear()")
+    print('Partial record retained; no implicit movement selection OK')
 
 
 def check_references(page):
@@ -93,12 +168,14 @@ def check_references(page):
     assert all(x in exact for x in ('同一コース・同一基本展開','マイラーズC','正式分類未確定','https://jra.jp/'))
     page.click('#shape [data-value=steady]')
     assert '同一コース・類似展開' in forecast(page)
+    page.click('#track > summary')
     page.select_option('#courseChoice','urawa2000')
     page.click('#formation [data-value=kyogo]')
     page.click('#pace [data-value=H]')
     assert '該当する参考レースなし' in forecast(page)
     assert '浦和記念' in page.text_content('#referenceArchive')
     page.select_option('#tb','inner')
+    page.click('#advanced > summary')
     page.select_option('#inside','insidebad')
     assert '判断保留' in forecast(page)
     print('Reference relevance, classification hold, lane conflict OK')
@@ -110,9 +187,10 @@ def records(page, folder):
             'analysis':'原文、"引用"\n位置｜逃げ '+v} for v in ('1.8','1.9')]
     page.evaluate("""([a,b])=>{localStorage.setItem(V18_KEY,JSON.stringify([a]));
         localStorage.setItem(KEY,JSON.stringify([b]))}""",old)
-    page.goto(BASE+'pace.html?course=sonoda1400&formation=tanki&pace=M&event=early&shape=steady')
+    page.goto(BASE+'pace.html?course=sonoda1400&season=11&formation=tanki&pace=M&event=early&shape=steady')
+    page.click('#track > summary')
+    page.click('#advanced > summary')
     page.select_option('#raceId','hyogoGT')
-    page.select_option('#season','11')
     page.select_option('#dirt-treatment','散布なし')
     page.fill('#moist-goal','12.3')
     page.fill('#moist-corner','0')
@@ -167,6 +245,8 @@ def all_courses(page):
         page.goto(BASE+'pace.html?course='+course+
                   '&going=bad&tb=inner&inside=rail&formation=kyogo&pace=H&shape=steady&bias=front'
                   '&event=makuri&season=7&clock=standard&finish=tough&moist-goal=4.7&cushion=soft')
+        page.click('#track > summary')
+        page.click('#advanced > summary')
         page.select_option('#raceId',index=1)
         expected=page.evaluate('state')
         transfer(page)
@@ -184,12 +264,15 @@ def all_courses(page):
 def all_cases(page):
     page.goto(BASE+'pace.html')
     page.evaluate("""() => {
+      const headlines=new Set();
       for(const pattern of DATA.patterns) for(const event of ['base','early','makuri'])
       for(const bias of ['none','front','closer']){
         state=RaceContext.normalize({...pattern,event,bias});
         update();
         analyze();
-        const f=PaceForecast.build(state,DATA,movement(state));
+        const f=PaceForecast.build(state,DATA);
+        if(!f.basic[0] || !f.reason || !f.pick || !report().includes(f.basic[0]))throw Error('text');
+        headlines.add(f.basic[0]);
         const expected=PaceRatings.evaluate(state);
         if(JSON.stringify(f.rows)!==JSON.stringify(expected))throw Error('rows');
         if(document.querySelectorAll('#grades tbody tr').length!==4)throw Error('table');
@@ -201,6 +284,7 @@ def all_cases(page):
         if(f.verdicts.some(([k,v])=>!report().includes(k+'：'+v)))throw Error('copy');
         if(report().includes('2軸')||report().includes('スタミナ｜'))throw Error('research');
       }
+      if(headlines.size!==12)throw Error('headlines');
     }""")
     print('108 forecasts / unchanged rating inputs, four styles, matching copies OK')
 
@@ -216,6 +300,8 @@ if __name__=='__main__':
             page.on('pageerror',lambda e: errors.append(str(e)))
             hopeful(page,width)
             if width==390:
+                scenarios(page)
+                partial_record(page)
                 check_references(page)
                 records(page,Path(folder))
                 all_cases(page)
