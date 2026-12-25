@@ -19,7 +19,37 @@ const RaceContext = (() => {
     shape:{steady:'一定型',lull:'中緩み型'}
   };
   const biases = {closer:'後方有利',none:'補正なし',front:'前方有利'};
-  const allowed = {...fields,course:courses,bias:biases};
+  const RACE_OPTIONS={
+   sonoda1400:[['hyogoGT','兵庫ゴールドトロフィー（JpnIII）'],['hyogoCS','兵庫チャンピオンシップ（JpnII）'],['hyogoJunior','兵庫ジュニアグランプリ（JpnII）']],
+   nagoya2000:[['nagoyaDaishoten','名古屋大賞典（JpnIII）']],
+   nakayama2500:[["arima","有馬記念（G1）"]],
+   nakayama2000:[["hopeful","ホープフルステークス（G1）"]],
+   "nakayama1200": [["capella", "カペラS"]], "chukyo1800": [["cc", "チャンピオンズC"]], "tokyo2400": [["jc", "ジャパンC"], ["derby", "日本ダービー"], ["oaks", "オークス"], ["aoba", "青葉賞"]], "hanshin1600": [["hjf", "阪神JF"], ["asahi", "朝日杯FS"], ["ouka", "桜花賞"], ["tulip", "チューリップ賞"], ["hanshinmare", "阪神牝馬S"]], "kyoto1600": [["milecs", "マイルCS"], ["kyotokin", "京都金杯"], ["milers", "マイラーズC"], ["shinzan", "シンザン記念"], ["daily", "デイリー杯2歳S"]], "kyoto3200": [["tennosho", "天皇賞（春）"]], "urawa2000": [["urawakinen", "浦和記念"]]};
+  const TAGS=[
+   {name:'内の状態',key:'inside',options:[['none','指定なし'],['rail','内ラチ沿いが極端に伸びる'],['insidebad','内が荒れて伸びない']]},
+   {name:'前後の傾向',key:'position',options:[['none','指定なし'],['front','前が止まらない'],['closer','差しが届きやすい']]},
+   {name:'走破時計',key:'clock',options:[['none','指定なし'],['fast','時計が非常に速い'],['standard','標準的な時計'],['slow','時計がかかる']]},
+   {name:'上がりの傾向',key:'finish',options:[['none','指定なし'],['quick','上がりが速い'],['tough','上がりがかかる']]}
+  ];
+  const TB={unknown:'未確認',inner:'内有利',flat:'フラット',outer:'外有利'};
+  const GOING={unknown:'未確認',good:'良',slightly:'稍重',heavy:'重',bad:'不良'};
+  const CUSHION={unknown:'未確認',hard:'硬め（12以上）',semiHard:'やや硬め（10〜12未満）',normal:'標準（8〜10未満）',semiSoft:'やや柔らかめ（7〜8未満）',soft:'柔らかめ（7未満）'};
+  function resolveLane(raw){
+   const local=raw.tags.inside;
+   const conflict=(raw.tb==='inner'&&local==='insidebad')||(raw.tb==='outer'&&local==='rail');
+   const effective={...raw,tb:conflict?'unknown':raw.tb,tags:{...raw.tags,inside:'none'}};
+   const observation=local==='rail'?'内ラチ沿いに局所的な伸びの観測。該当区間の進路を確保できる馬を評価する。内全体が有利とは限らない。':local==='insidebad'?'内の荒れ・伸びにくさが観測されている。該当区間を避ける進路選択を評価する。外全体が有利とは限らない。':'';
+   return {effective,conflict,observation};
+  }
+  const movements={base:'基本展開',early:'早め押し上げ',makuri:'まくり',unknown:'未指定'};
+  const surfaceKeys=['going','cushion','season','moist-goal','moist-corner','dirt-treatment'];
+  const isDirt=course=>courses[course]?.[0].includes('ダート')??false;
+  const observations=Object.fromEntries(TAGS.filter(t=>t.key!=='position').map(t=>[t.key,Object.fromEntries(t.options)]));
+  const allowed={...fields,course:courses,bias:biases,event:movements,tb:TB,going:GOING,cushion:CUSHION,
+    ...observations,'dirt-treatment':{'散布あり':true,'散布なし':true}};
+  function raceName({course,raceId}){
+    return RACE_OPTIONS[course]?.find(([id])=>id===raceId)?.[1];
+  }
   const caveat = 'ただし、後続の動き・コース形態・馬場のバイアスによって、有利・不利は変化します。';
   // 基本展開の条件付き考察を有利な条件と不利な条件に分ける。総合点・着順は算出しない。
   const outlooks = {
@@ -42,7 +72,17 @@ const RaceContext = (() => {
       const value = input[key];
       result[key] = typeof value==='string' && Object.hasOwn(options,value) ? value : null;
     }
-    result.bias ??= 'none';
+    for(const key of ['bias','inside','clock','finish'])result[key]??='none';
+    for(const key of ['tb','going','cushion','event'])result[key]??='unknown';
+    const dirt=isDirt(result.course);
+    if(!result.course || dirt)result.cushion='unknown';
+    result.season=typeof input.season==='string' && /^(?:[1-9]|1[0-2])$/.test(input.season)?input.season:'unknown';
+    result.raceId=raceName({course:result.course,raceId:input.raceId})?input.raceId:null;
+    for(const key of ['moist-goal','moist-corner']){
+      const v=input[key];
+      result[key]=dirt && typeof v==='string' && /^\d{1,3}(?:\.\d+)?$/.test(v) && Number(v)<=100?v:'';
+    }
+    if(!dirt || !result['dirt-treatment'])result['dirt-treatment']='未確認';
     return result;
   }
   function read() {
@@ -50,13 +90,18 @@ const RaceContext = (() => {
   }
   function link(page,input) {
     const params = new URLSearchParams();
-    for(const [key,value] of Object.entries(normalize(input))) if(value) params.set(key,value);
-    for(const a of document.querySelectorAll('a[data-transfer]')) a.href=page+'?'+params;
+    const defaults=normalize({});
+    for(const [key,value] of Object.entries(normalize(input))){
+      if(value && value!==defaults[key])params.set(key,value);
+    }
+    const query=params.toString();
+    for(const a of document.querySelectorAll('a[data-transfer]')) a.href=query?page+'?'+query:page;
   }
   function outlook({formation,pace,shape}) {
     const pair=outlooks[[formation,pace,shape].join('_')];
     if(!pair)return null;
     return {label:[fields.formation[formation],pace,fields.shape[shape]].join('・'),good:pair[0],bad:pair[1]};
   }
-  return {courses,fields,biases,caveat,normalize,read,link,outlook};
+  return {courses,fields,biases,caveat,normalize,read,link,outlook,RACE_OPTIONS,raceName,
+    TAGS,TB,GOING,CUSHION,resolveLane,observations,movements,surfaceKeys,isDirt};
 })();
