@@ -31,6 +31,13 @@ class GeneralParser(unittest.TestCase):
         text=''.join(example(race=i) for i in range(1,13) if i!=8)
         text+='競走の中止\n第8競走\n荒天のため、第8競走を中止した。'
         rows,au=self.parse(text); self.assertEqual(au['canceled_races'],[8]);self.assertFalse(au['issues'])
+    def test_canceled_suffix(self):
+        text=''.join(example(race=i) for i in range(1,8))
+        rows,au=self.parse(text+'特記事項\n第8 競走以降の競走を中止した。')
+        self.assertEqual(au['canceled_races'],list(range(8,13)));self.assertFalse(au['issues'])
+        text=''.join(example(race=i) for i in range(1,8) if i!=3)
+        rows,au=self.parse(text+'特記事項\n第8競走以降の競走を中止した。')
+        self.assertTrue(au['issues']);self.assertFalse(au['canceled_races'])
     def test_rail(self):
         rows,au=self.parse(example()+'\n馬場(芝Bコース)\n')
         self.assertEqual(rows[0]['rail'],'B')
