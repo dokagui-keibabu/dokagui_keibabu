@@ -1,0 +1,104 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const test=require('node:test'),path=require('node:path');
+const base=path.join(__dirname,'..');
+const source=fs.readFileSync(path.join(base,'track-reference.js'),'utf8');
+const helpers=require('../track-reference.js');
+const at=new Date('2026-12-27T12:00:00+09:00'),day='2026-12-27',prev='2026-12-26';
+const stamp=day+'T10:00:00+09:00';
+const jra='https://www.jra.go.jp/keiba/baba/';
+const result='https://www.jra.go.jp/datafile/seiseki/';
+const yes={schema:1,status:'ready',updated_at:stamp,meetings:[]};
+function example(){
+  const axis={total:6,compared:5,faster:0,standard:1,slower:4,verdict:'かかる'};
+  const g={date:prev,as_of:stamp,source_url:result,time:axis,last3f:axis,
+    position:{races:6,known:18,front:10,middle:5,back:3,rule:'3着以内馬を4角順位で分類（試験用）'}};
+  const meeting={venue:'nakayama',date:day,schedule_source:result,weather:{as_of:stamp,source_url:'https://www.jma.go.jp/',forecast:{date:day,summary:'晴れ（試験）',rain_mm:0}},
+    surfaces:{turf:{going:{date:day,value:'稍重',as_of:stamp,source_url:jra},cushion:{date:day,value:8.9,as_of:stamp,source_url:jra},previous:g,
+      articles:[{venue:'nakayama',surface:'turf',topic:'内外TB',observed_date:prev,published_at:stamp,publisher:'試験媒体',title:'試験記事',summary:'試験用の見解',url:'https://sports.yahoo.co.jp/example'}]},
+      dirt:{going:{date:day,value:'重',as_of:stamp,source_url:jra},moisture:{date:day,goal:12.1,corner:13.2,as_of:stamp,source_url:jra}}}};
+  return {...yes,meetings:[meeting,{venue:'nakayama',date:'2026-12-28',schedule_source:result}]};
+}
+test('JST day boundary, valid schedules and source URL',()=>{
+  assert.equal(helpers.jstDate(new Date('2026-01-01T14:59:59Z')),'2026-01-01');
+  assert.equal(helpers.jstDate(new Date('2026-01-01T15:00:00Z')),'2026-01-02');
+  assert.equal(helpers.validFeed({schema:1,status:'unconfigured',meetings:[]},at).length,0);
+  assert.equal(helpers.validFeed(example(),at).length,2);
+  assert.throws(()=>helpers.validFeed({...yes,updated_at:'2026-12-28T00:00:00+09:00'},at));
+  assert.throws(()=>helpers.validFeed({...yes,meetings:[{venue:'nakayama',date:'2026-02-30',schedule_source:result}]},at));
+  assert.equal(helpers.sourceURL('https://www.jra.go.jp.evil.test/a'),null);
+  assert.equal(helpers.sourceURL('https://name@www.jra.go.jp/a'),null);
+  assert.equal(helpers.sourceURL('javascript:alert(1)'),null);
+});
+test('meeting selected automatically and override only for same venue',()=>{
+  const items=example().meetings;
+  assert.equal(helpers.selectMeeting(items,'nakayama',day).meeting.date,day);
+  assert.equal(helpers.selectMeeting(items,'nakayama',day,'2026-12-28').meeting.date,'2026-12-28');
+  assert.equal(helpers.selectMeeting(items,'nakayama','2026-12-25').meeting.date,day);
+  assert.equal(helpers.selectMeeting(items,'nakayama','2026-12-30').meeting.date,'2026-12-28');
+  assert.equal(helpers.selectMeeting(items,'hanshin',day).meeting,null);
+  assert.equal(helpers.selectMeeting(items,'nakayama','2027-02-10').meeting,null);
+});
+test('counts validated; empty comparisons never considered flat',()=>{
+  assert.ok(helpers.validSummary({total:6,compared:5,faster:0,standard:1,slower:4,verdict:'かかる'},12));
+  assert.ok(!helpers.validSummary({total:6,compared:0,faster:0,standard:0,slower:0,verdict:'標準'},12));
+  assert.ok(!helpers.validSummary({total:6,compared:6,faster:4,standard:4,slower:0,verdict:'速い'},12));
+  assert.ok(helpers.validSummary({total:6,compared:0,faster:0,standard:0,slower:0,verdict:'判定保留'},12));
+});
+class N {
+  constructor(tag='div',text=''){this.tag=tag;this.textContent=text;this.children=[];this.dataset={};this.events={};this.value='';this.classList={add:()=>{}};}
+  append(...xs){for(const n of xs){n.parent=this;this.children.push(n);}}
+  after(n){const p=this.parent; if(!p)throw Error('no parent');n.parent=p;p.children.splice(p.children.indexOf(this)+1,0,n);}
+  replaceChildren(...xs){this.children=[];this.textContent='';this.append(...xs);}
+  closest(){return this.parent;}
+  addEventListener(k,fn){this.events[k]=fn;}
+  text(){return this.textContent+this.children.map(n=>n.text()).join(' ');}
+  all(){return [this,...this.children.flatMap(n=>n.all())];}
+}
+async function simulate(pace,feed){
+  const root=new N(),ids=new Map(),listeners={};
+  const names=pace?['courseChoice','going','cushion','dirtInputs','tb','bias','clock','finish']:['course','going','cushion','dirt-observation','tb','tag-position-none','tag-clock-none','tag-finish-none'];
+  for(const id of names){const parent=new N('label'),x=new N('input');root.append(parent);parent.append(x);ids.set(id,x);}
+  const course=ids.get(pace?'courseChoice':'course');course.value='nakayama2000';ids.get('going').value='good';ids.get('tb').value='flat';
+  const doc={getElementById:k=>ids.get(k)||null,createElement:t=>new N(t),createTextNode:t=>new N('#text',t),addEventListener:(k,fn)=>listeners[k]=fn};
+  class FixedDate extends Date{constructor(...args){super(...(args.length?args:[at.getTime()]));}static now(){return at.getTime();}}
+  let data=feed;const ctx=vm.createContext({document:doc,Date:FixedDate,Intl,URL,console,RaceContext:{courses:{nakayama2000:[],nakayama1200:[],hanshin1600:[]},isDirt:k=>k==='nakayama1200'},fetch:async()=>data instanceof Error?Promise.reject(data):{ok:true,json:async()=>data},setInterval:()=>{},queueMicrotask});
+  vm.runInContext(source,ctx);listeners.DOMContentLoaded();
+  await new Promise(r=>setImmediate(r));
+  const val=k=>root.all().find(n=>n.dataset.trackReference===k);
+  const change=v=>{course.value=v;listeners.change();};
+  return {root,ids,val,change,feed:v=>data=v,refresh:async()=>{await val('date').all().find(n=>n.textContent==='情報を更新').onclick();await new Promise(r=>setImmediate(r));}};
+}
+for(const pace of [false,true])test((pace?'pace':'course')+' displays reference independently of user inputs',async()=>{
+  const x=await simulate(pace,example());
+  assert.match(x.val('date').text(),/2026\/12\/27/);
+  assert.match(x.val('going').text(),/稍重/);assert.match(x.val('going').text(),/晴れ（試験）/);
+  assert.match(x.val('cushion').text(),/8.9/);
+  assert.match(x.val('time').text(),/6競走中 5競走/);
+  assert.match(x.val('position').text(),/前方 10頭/);
+  assert.match(x.val('tb').text(),/試験用の見解/);
+  assert.equal(x.ids.get('going').value,'good');assert.equal(x.ids.get('tb').value,'flat');
+  x.change('nakayama1200');
+  assert.match(x.val('going').text(),/重/);assert.equal(x.val('cushion').hidden,true);
+  assert.match(x.val('moisture').text(),/12.1%/);assert.doesNotMatch(x.val('tb').text(),/試験用の見解/);
+  x.change('hanshin1600');assert.match(x.val('going').text(),/未取得/);assert.doesNotMatch(x.val('going').text(),/稍重/);
+  x.change('nakayama2000');x.feed(new Error('offline'));await x.refresh();
+  assert.match(x.val('date').text(),/取得に失敗/);assert.match(x.val('time').text(),/未取得/);assert.doesNotMatch(x.val('time').text(),/かかる/);
+});
+test('future observations and wrong surface never display', async()=>{
+  const f=example();f.meetings[0].surfaces.turf.going.as_of='2026-12-27T14:00:00+09:00';
+  f.meetings[0].surfaces.turf.articles[0].surface='dirt';
+  f.meetings[0].surfaces.turf.previous.as_of='2026-12-25T10:00:00+09:00';
+  const x=await simulate(true,f);
+  assert.match(x.val('going').text(),/未取得/);assert.doesNotMatch(x.val('tb').text(),/試験用の見解/);
+  assert.match(x.val('time').text(),/未取得/);
+});
+test('public feed contains no data by default',()=>{
+  const f=JSON.parse(fs.readFileSync(path.join(base,'track-reference-data.json'),'utf8'));
+  assert.deepEqual(f,{schema:1,status:'unconfigured',updated_at:null,meetings:[]});
+  for(const name of ['course_tb.html','pace.html']){
+    const html=fs.readFileSync(path.join(base,name),'utf8');
+    assert.equal((html.match(/src="track-reference.js"/g)||[]).length,1);
+    assert.equal((html.match(/href="track-reference.css"/g)||[]).length,1);
+  }
+});

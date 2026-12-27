@@ -42,6 +42,13 @@ def check_text(text, context, *, navigation=False):
     for url in re.findall(r"""https?://[^\s'"<>]+""", text):
         if navigation and url in CLUB_LINKS:
             continue
+        # Information lookup links in the independent, read-only input aid only.
+        # These are not research/copy sources.
+        if context == 'track-reference.js' and url in {
+            'https://www.jma.go.jp/', 'https://sports.yahoo.co.jp/list/news?genre=keiba',
+            'https://www.google.com/search',
+        }:
+            continue
         if url.startswith((BASE, 'https://www.googletagmanager.com/gtag/js?')):
             continue
         assert urlsplit(url).netloc in OFFICIAL, (context, url)

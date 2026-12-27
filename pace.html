@@ -93,7 +93,7 @@
 .adjusted em{display:block;font:700 11px system-ui;color:#243f77}
 #grades{scroll-margin-top:12px}
 @media print{#event,#bias,.back-table{display:none}.grades .mark{print-color-adjust:exact}}
-</style><script src="race-context.js"></script><script src="pace-ratings.js"></script><script src="pace-forecast.js"></script></head><body><header><div class="wrap"><div class="eyebrow">DOKAGUI KEIBA CLUB / RACE THEORY</div><h1>展開シミュレーター</h1><p>Ver.1.9｜展開と当日の馬場から、有利な脚質と好走に必要な能力を考える。</p></div></header><nav aria-label="サイト内ナビゲーション" class="dk-nav"><a href="index.html">トップ</a><a aria-current="page" href="pace.html">展開分析</a><a data-transfer href="course_tb.html">コース×TB分析</a><a href="research.html">分析レポート</a><a href="https://note.com/dokagui_keibabu" rel="noopener noreferrer" target="_blank">note ↗</a></nav><main><noscript><div class="note">JavaScriptが必要です。Safariなどのブラウザで開いてください。</div></noscript><div class="layout"><div class="inputs">
+</style><script src="race-context.js"></script><script src="pace-ratings.js"></script><script src="pace-forecast.js"></script><link rel="stylesheet" href="track-reference.css"></head><body><header><div class="wrap"><div class="eyebrow">DOKAGUI KEIBA CLUB / RACE THEORY</div><h1>展開シミュレーター</h1><p>Ver.1.9｜展開と当日の馬場から、有利な脚質と好走に必要な能力を考える。</p></div></header><nav aria-label="サイト内ナビゲーション" class="dk-nav"><a href="index.html">トップ</a><a aria-current="page" href="pace.html">展開分析</a><a data-transfer href="course_tb.html">コース×TB分析</a><a href="research.html">分析レポート</a><a href="https://note.com/dokagui_keibabu" rel="noopener noreferrer" target="_blank">note ↗</a></nav><main><noscript><div class="note">JavaScriptが必要です。Safariなどのブラウザで開いてください。</div></noscript><div class="layout"><div class="inputs">
 <section class="card">
   <h2><span class="number">01</span>隊列</h2>
   <div aria-label="隊列" class="segments two" id="formation" role="group"></div>
@@ -450,4 +450,4 @@ let ids=new Set(getAll().map(r=>r.id));let count=0;for(let r of arr){if(ids.has(
   count++;
 }$('saveStatus').textContent=`${count}件追加。同じIDの既存記録は保持。`+(persist()?'':' 端末保存不可。JSONを書き出してください。');renderRecords()}catch(err){$('saveStatus').textContent='読み込めません。検証記録のJSONまたはCSVを確認してください。'}finally{e.target.value=''}};
 initInputs();update();renderRecords();
-</script></body></html>
+</script><script src="track-reference.js"></script></body></html>
