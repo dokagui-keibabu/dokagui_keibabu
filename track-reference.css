@@ -1,0 +1,15 @@
+/* Advisory material only: no styles scoped to the analysis output or saved records. */
+.dk-track-reference {margin:8px 0 15px;padding:10px 12px;background:#eaf5f1;border:1px solid #d6e6df;border-radius:9px;color:#284b49;font-size:13px;line-height:1.6;min-width:0;overflow-wrap:anywhere}
+.dk-track-reference p{margin:4px 0;font-size:13px;line-height:1.6}
+.dk-track-reference b{color:#115d56}
+.dk-track-reference .dk-ref-meta{font-size:12px;color:#526c69}
+.dk-track-reference details{margin:5px 0 0;padding:0;border:0;background:transparent}
+.dk-track-reference details>summary,#track .dk-track-reference details>summary{margin:0;padding:4px 0;font-size:12px;cursor:pointer;color:#116f69;font-weight:650}
+.dk-track-reference a,#track .dk-track-reference a{display:inline;padding:0;font-size:12px;color:#116f69;text-decoration:underline;text-underline-offset:2px}
+.dk-track-reference .dk-ref-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dk-track-reference .dk-ref-control,#track .dk-track-reference .dk-ref-control{border:1px solid #b7d2c8;border-radius:6px;background:white;color:#116f69;font-size:12px;font-weight:600;min-height:32px;padding:5px 9px;width:auto}
+.dk-track-reference .dk-ref-article{border-left:2px solid #b7d2c8;padding:3px 0 3px 9px;margin:5px 0 8px}
+.dk-track-reference .dk-ref-article+.dk-ref-article{border-top:1px solid #d6e6df;padding-top:8px;margin-top:8px}
+.dk-track-reference .dk-ref-date{font-weight:700}
+.dk-track-reference[hidden]{display:none!important}
+@media print{.dk-track-reference{display:none!important}}
