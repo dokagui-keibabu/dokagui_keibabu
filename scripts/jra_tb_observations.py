@@ -15,6 +15,7 @@ from jra_daily_results import (JST, TARGETS, STARTS, VENUES, css, one, content,
     norm, ticks, parse_meeting)
 from jra_clock_pilot import HEADER_ALL, parse_text, LAP, lap_ticks
 from clock_adoption import STANDARD
+from jra_previous_meeting import previous_evidence
 
 CLASS_FLOOR=STANDARD
 BANDS=('前半寄り','中央域','後半寄り','未分類')
@@ -231,7 +232,7 @@ def view_at(rows,articles,cutoff):
             'article_cutoff':target['start_at'] if target else None,
             'article_time_unknown':cutoff!=13 and target is None}
 
-def snapshot(rows,errors,history,articles,day,venue,checked,omitted,prior=()):
+def snapshot(rows,errors,history,articles,day,venue,checked,omitted,prior=(),weather=None,meeting_errors=None):
     ids=set()
     for r in prior:
         key=(r['date'],r['venue'],r['race_no'])
@@ -247,6 +248,7 @@ def snapshot(rows,errors,history,articles,day,venue,checked,omitted,prior=()):
             'races':rows,'unknown_races':errors,'articles':articles,
             'views':{str(c):view_at(rows,articles,c) for c in range(1,14)},
             'historical_lap_rows':len(history),'history_omitted_days':omitted,
+            'previous_meeting':previous_evidence(day,venue,prior,history,count,pace_band,weather,meeting_errors),
             'groups':groups(rows),'historical_position_days':len({r['date'] for r in prior}),
             'historical_position_races':sum(bool(r.get('positions')) for r in prior),
             'tb_status':'未判定','note':'観測と判断を分離。フラットの自動認定もしない。'}
@@ -254,20 +256,28 @@ def snapshot(rows,errors,history,articles,day,venue,checked,omitted,prior=()):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--date',required=True,type=date.fromisoformat);p.add_argument('--venue',required=True,choices=VENUES)
-    p.add_argument('--html',required=True,type=Path);p.add_argument('--menu',required=True,type=Path)
+    p.add_argument('--html',type=Path);p.add_argument('--menu',type=Path)
+    p.add_argument('--reference-only',action='store_true',help='当日の成績が未確定でも前回開催・天候を表示する')
     p.add_argument('--pdfs',type=Path);p.add_argument('--manifest',type=Path)
-    p.add_argument('--articles',type=Path);p.add_argument('--history-meeting',nargs=3,action='append',default=[],metavar=('DATE','HTML','MENU'));p.add_argument('--output',required=True,type=Path)
+    p.add_argument('--articles',type=Path);p.add_argument('--weather',type=Path);p.add_argument('--history-meeting',nargs=3,action='append',default=[],metavar=('DATE','HTML','MENU'));p.add_argument('--output',required=True,type=Path)
     a=p.parse_args()
-    rows,errors=load_meeting(a.html.read_bytes(),a.menu.read_bytes(),a.date,a.venue)
+    if a.reference_only:
+        if a.html or a.menu:p.error('--reference-only cannot include current results')
+        rows,errors=[],[]
+    else:
+        if not (a.html and a.menu):p.error('--html and --menu are required unless --reference-only')
+        rows,errors=load_meeting(a.html.read_bytes(),a.menu.read_bytes(),a.date,a.venue)
     history=[];omitted=0
     if a.pdfs and a.manifest:history,omitted=history_allocations(a.pdfs,json.loads(a.manifest.read_text()),a.date)
     articles=json.loads(a.articles.read_text()) if a.articles else []
-    prior=[]
+    prior=[];meeting_errors={}
     for d,h,m in a.history_meeting:
-        previous,_=load_meeting(Path(h).read_bytes(),Path(m).read_bytes(),date.fromisoformat(d),a.venue);prior.extend(previous)
-    result=snapshot(rows,errors,history,articles,a.date,a.venue,datetime.now(JST),omitted,prior)
+        previous,issues=load_meeting(Path(h).read_bytes(),Path(m).read_bytes(),date.fromisoformat(d),a.venue);prior.extend(previous);meeting_errors[d]=issues
+    weather=json.loads(a.weather.read_text()) if a.weather else None
+    result=snapshot(rows,errors,history,articles,a.date,a.venue,datetime.now(JST),omitted,prior,weather,meeting_errors)
     # Timestamp is analysis time, not claim of live article/result retrieval.
-    result['result_file_updated_at']=datetime.fromtimestamp(a.html.stat().st_mtime,JST).isoformat()
+    result['result_file_updated_at']=datetime.fromtimestamp(a.html.stat().st_mtime,JST).isoformat() if a.html else None
+    result['reference_only']=a.reference_only
     a.output.write_text(json.dumps(result,ensure_ascii=False,indent=2))
     print('Races:',len(rows),'complete positions:',sum(bool(r['positions']) for r in rows),
           'pace history:',len(history),'omitted days:',omitted,'articles:',len(articles))
