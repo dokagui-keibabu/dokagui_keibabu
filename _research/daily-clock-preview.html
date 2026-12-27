@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>当日の時計・上がり｜研究用</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f3;color:#18303a;font:15px/1.65 system-ui,-apple-system,"Hiragino Sans","Noto Sans",sans-serif}header{background:#102a35;color:#fff;padding:22px 18px}header div{max-width:800px;margin:auto}header small{font-size:12px;letter-spacing:.12em;color:#a2d8d1;font-weight:700}h1{font-size:25px;margin:4px 0}main{max-width:800px;margin:16px auto;padding:0 12px 24px}section{background:#fff;border:1px solid #d3e0df;border-radius:12px;padding:16px;margin:0 0 12px}h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:0 0 6px}p{margin:6px 0}.muted,small{color:#526b70;font-size:13px}label{font-size:13px;font-weight:700}select,input{font:inherit;max-width:100%}select{border:1px solid #bccdcb;background:white;border-radius:7px;padding:7px;color:#18303a;width:100%}.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#e8f4f1;border-radius:8px;padding:9px 10px;min-width:0}.tile b{display:block;font-size:20px;color:#115c55;font-variant-numeric:tabular-nums}.tile span{font-size:12px}.race{border-top:1px solid #dae4e2;padding:12px 0}.race:last-child{padding-bottom:0}.racehead{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}.racehead strong{font-size:16px}.badge{display:inline-block;background:#e5f3e9;color:#205a35;border-radius:4px;padding:1px 6px;font-weight:700;font-size:12px}.ref{font-size:13px;margin:5px 0}.ref strong{font-variant-numeric:tabular-nums}.note{color:#526b70;font-size:13px}summary{color:#126b63;cursor:pointer;font-weight:700}a{color:#126b63}#loadError{color:#a3321d}.status{font-weight:700;color:#176a62}.summaryRow{margin:8px 0 12px}.summaryRow:last-child{margin-bottom:0}@media(max-width:340px){section{padding:12px}.tile{padding:8px}.tile b{font-size:18px}}
+</style></head><body>
+<header><div><small>DOKAGUI KEIBA CLUB / COURSE LAB</small><h1>当日の時計・上がり</h1><p>走破時計とレース上がりを、同条件の基準時計と比較。</p></div></header>
+<main><section><h2 id="meeting"></h2><p id="metadata" class="muted"></p><p id="dataLabel" class="status"></p>
+<label for="file">研究用データ（ローカルJSON）</label><input type="file" id="file" accept=".json,application/json"><p class="muted">試作のみ。実データの公開・自動更新はまだ行いません。</p><p id="loadError" role="alert"></p>
+<div class="filters"><label>馬場<select id="surface"><option value="芝">芝</option><option value="ダート">ダート</option><option value="all">すべて</option></select></label><label>表示範囲<select id="cutoff"><option value="13">全レース</option></select></label></div><p id="rangeNote" class="muted"></p></section>
+<section><h2>当日の時計傾向（暫定）</h2><div id="summary"></div><p class="muted">良馬場基準比。走破時計は1000m当たり、上がりは3Fの秒差。比較可能な3レース以上で確認し、条件間で混在する場合は保留。TBは未判定。</p></section>
+<section><h2>確定レースの時計</h2><p class="muted">上がり3Fは勝ち馬個体ではなくレース全体。マイナスは基準より速く、プラスは遅い。</p><div id="races"></div><p id="unavailable" class="muted"></p></section>
+</main><script>
+const $=id=>document.getElementById(id);
+const make=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==null)x.textContent=text;if(cls)x.className=cls;return x;};
+const n=(x)=>Number.isFinite(x)?x.toFixed(2).replace(/0$/,''):'—';
+const signed=x=>Number.isFinite(x)?(x>0?'+':'')+n(x)+'秒':'—';
+const fmt=t=>{const s=t/10;return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');};
+const fmtRef=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0');
+const empty=()=>({status:'insufficient',seconds:null,n:2,days:2,window_days:730,delta_scaled:null,provisional_label:'保留'});
+const candidate=(seconds,delta,tag)=>({status:'candidate',seconds,n:12,days:7,window_days:365,delta_scaled:delta,provisional_label:tag});
+const example=(rn,dist,win,last,delta,close,record='not_marked')=>({race_no:rn,surface:'芝',distance:dist,going:'稍重',age_group:'3歳以上',race_class:'1勝クラス',winning_ticks:win,last3f_ticks:last,record_status:record,name:'架空のレース',comparisons:{time:{good:candidate(win/10-delta*dist/1000,delta,delta<=-.5?'速い':delta>=.5?'かかる':'標準域'),same:empty(),vs_good:delta*dist/1000,vs_same:null},last3f:{good:candidate(last/10-close,close,close<=-.7?'速い':close>=.7?'かかる':'標準域'),same:empty(),vs_good:close,vs_same:null}}});
+const DEMO={schema:1,research_only:true,kind:'synthetic',date:'架空の開催日',venue:'中山（例）',checked_at:null,expected_races:12,history_omitted_days:0,races:[example(3,2000,1224,359,.7,.8),example(6,1600,954,351,.6,.4),example(9,2500,1536,366,.6,1),example(11,2000,1180,343,-.7,-.8,'tie')],unavailable:[]};
+let state=DEMO;
+function safeSource(url){try{const x=new URL(url);return x.protocol==='https:'&&x.hostname==='www.jra.go.jp'&&x.pathname==='/JRADB/accessS.html'&&!x.username&&!x.password?x.href:null;}catch{return null;}}
+function validSnapshot(s){
+ if(s.schema!==1||s.research_only!==true||s.kind!=='official_local'||!/^\d{4}-\d{2}-\d{2}$/.test(s.date)||typeof s.venue!=='string'||!Number.isFinite(Date.parse(s.checked_at))||!Array.isArray(s.races)||!Array.isArray(s.unavailable)||s.expected_races!==12)throw Error('研究用スナップショット形式が異なります。');
+ const seen=new Set();
+ for(const r of s.races){
+  if(!Number.isInteger(r.race_no)||r.race_no<1||r.race_no>12||seen.has(r.race_no)||r.date!==s.date||r.venue!==s.venue||!['芝','ダート'].includes(r.surface)||!['良','稍重','重','不良'].includes(r.going)||!Number.isInteger(r.distance)||r.distance<=0||!Number.isInteger(r.winning_ticks)||!Number.isInteger(r.last3f_ticks)||r.last3f_ticks<=0||r.winning_ticks<=r.last3f_ticks||!['record','tie','not_marked'].includes(r.record_status)||!safeSource(r.source_url))throw Error('レースデータを確認できません。');
+  seen.add(r.race_no);
+  for(const axis of ['time','last3f']){const c=r.comparisons?.[axis];if(!c)continue;for(const k of ['good','same']){const b=c[k];if(!b||!['candidate','limited','insufficient'].includes(b.status)||!Number.isInteger(b.n)||!Number.isInteger(b.days)||!Number.isFinite(b.window_days)||((b.status!=='insufficient')&&!Number.isFinite(b.seconds))||(b.status==='candidate'&&!Number.isFinite(b.delta_scaled)))throw Error('基準時計の形式が異なります。');}}
+ }
+ return s;
+}
+function aggregate(rs,axis){
+ const vals=rs.map(r=>r.comparisons?.[axis]?.good).filter(b=>b?.status==='candidate'&&Number.isFinite(b.delta_scaled)).map(b=>b.delta_scaled).sort((a,b)=>a-b);
+ const t=axis==='time'?.5:.7, lab=x=>x<=-t?'速い':x>=t?'かかる':'標準域';
+ const counts={'速い':0,'かかる':0,'標準域':0};vals.forEach(x=>counts[lab(x)]++);
+ const len=vals.length,med=len?(vals[Math.floor((len-1)/2)]+vals[Math.floor(len/2)])/2:null;
+ let word='保留';
+ if(len>=3){word='混在';if(!(counts['速い']&&counts['かかる']))for(const k of Object.keys(counts)){if(3*counts[k]>=2*len&&lab(med)===k)word=k;}}
+ return {word,med,len,total:rs.length};
+}
+function tile(label,value,sub){const div=make('div',null,'tile');div.append(make('small',label),make('b',value),make('span',sub));return div;}
+function summary(rs){
+ const el=$('summary');el.replaceChildren();
+ if(!rs.length){el.append(make('p','比較対象の確定レースがありません。','muted'));return;}
+ const keys=[...new Set(rs.map(r=>r.surface+'・'+r.going))];
+ for(const k of keys){
+  const subset=rs.filter(r=>r.surface+'・'+r.going===k),row=make('div',null,'summaryRow'),p=make('div',null,'pair');
+  row.append(make('h3',k+'｜'+subset.length+'レース'));
+  for(const [axis,name] of [['time','走破時計'],['last3f','上がり3F']]){
+   const a=aggregate(subset,axis);p.append(tile(name,a.word,(a.med===null?'比較値なし':signed(a.med))+' ／ '+a.len+' / '+a.total+'件'));
+  }
+  row.append(p);
+  const records=subset.filter(r=>r.record_status!=='not_marked');
+  if(records.length)row.append(make('p','記録表示：'+records.map(r=>r.race_no+'R '+(r.record_status==='tie'?'レコードタイ':'レコード')).join('、')+'（当該レースの時計。馬場全体とは区別）','note'));
+  el.append(row);
+ }
+}
+function refs(r,axis,k){
+ const obj=r.comparisons?.[axis],b=obj?.[k],name=k==='good'?'良基準':'同馬場基準';
+ if(k==='same'&&r.going==='良')return null;
+ if(!b||b.status==='insufficient')return make('p',name+'：不足'+(b?'（'+b.n+'件 / '+b.days+'日）':''),'ref muted');
+ const val=axis==='time'?fmtRef(b.seconds):n(b.seconds)+'秒';
+ return make('p',name+' '+val+' ／ '+signed(obj['vs_'+k])+'（'+b.n+'件 / '+b.days+'日・'+b.window_days+'日間'+(b.status==='limited'?'・参考値':'')+'）','ref');
+}
+function render(){
+ const surface=$('surface').value,cut=Number($('cutoff').value);
+ $('meeting').textContent=state.date+'　'+state.venue+'競馬場';
+ $('dataLabel').textContent=state.kind==='synthetic'?'表示例（架空データ）':'JRA公式結果・研究用ローカルデータ';
+ $('metadata').textContent=state.checked_at?(state.timestamp_kind||'確認時刻')+'：'+new Date(state.checked_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' JST　確定 '+state.races.length+'/12R':'架空の例です。';
+ $('rangeNote').textContent=cut===13?'取得時点の確定済みレースを表示。':cut+'Rより前のみ。取得後の振り返り用の絞り込みであり、発走前の取得を証明するものではありません。';
+ const rs=state.races.filter(r=>r.race_no<cut&&(surface==='all'||r.surface===surface)).sort((a,b)=>a.race_no-b.race_no);
+ summary(rs);const list=$('races');list.replaceChildren();
+ if(!rs.length)list.append(make('p','表示条件に合う確定レースなし。','muted'));
+ for(const r of rs){
+  const row=make('div',null,'race'),head=make('div',null,'racehead');
+  head.append(make('strong',r.race_no+'R　'+r.surface+r.distance+'m・'+r.going),make('span',r.age_group+' '+r.race_class,'muted'));row.append(head);
+  if(r.record_status!=='not_marked')row.append(make('span',(r.record_status==='tie'?'レコードタイ':'レコード')+'｜極めて速い時計','badge'));
+  const brief=axis=>{const b=r.comparisons?.[axis]?.good;return !b||b.status==='insufficient'?'良基準：不足':(b.status==='limited'?'参考差 ':'良基準差 ')+signed(r.comparisons[axis].vs_good);};
+  const p=make('div',null,'pair');p.append(tile('勝ち時計',fmt(r.winning_ticks),brief('time')),tile('レース上がり3F',(r.last3f_ticks/10).toFixed(1)+'秒',brief('last3f')));row.append(p);
+  const de=make('details',null),su=make('summary','基準時計との比較');de.append(su);
+  for(const [axis,name] of [['time','走破時計'],['last3f','上がり3F']]){
+   de.append(make('p',name,'status'));for(const key of ['good','same']){const x=refs(r,axis,key);if(x)de.append(x);}
+  }
+  const src=safeSource(r.source_url);if(src){const a=make('a','JRA公式成績');a.href=src;a.target='_blank';a.rel='noopener';de.append(a);}
+  row.append(de);list.append(row);
+ }
+ $('unavailable').textContent=state.unavailable.length?'未確定・未取得：'+state.unavailable.map(r=>(r.race_no||'?')+'R').join('、'):'';
+}
+for(let r=1;r<=12;r++){const option=make('option',r+'Rより前');option.value=String(r);$('cutoff').append(option);}
+$('file').addEventListener('change',async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>4000000)throw Error('ファイルが大きすぎます。');state=validSnapshot(JSON.parse(await f.text()));$('loadError').textContent='';$('cutoff').value='13';render();}catch(e){state=DEMO;$('loadError').textContent='読み込み不可：'+e.message+'　表示例に戻しました。';render();}});
+$('surface').addEventListener('change',render);$('cutoff').addEventListener('change',render);render();
+</script></body></html>
