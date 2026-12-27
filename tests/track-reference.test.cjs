@@ -15,7 +15,7 @@ function example(){
     position:{races:6,known:18,front:10,middle:5,back:3,rule:'3着以内馬を4角順位で分類（試験用）'}};
   const meeting={venue:'nakayama',date:day,schedule_source:result,weather:{as_of:stamp,source_url:'https://www.jma.go.jp/',forecast:{date:day,summary:'晴れ（試験）',rain_mm:0}},
     surfaces:{turf:{going:{date:day,value:'稍重',as_of:stamp,source_url:jra},cushion:{date:day,value:8.9,as_of:stamp,source_url:jra},previous:g,
-      articles:[{venue:'nakayama',surface:'turf',topic:'内外TB',observed_date:prev,published_at:stamp,publisher:'試験媒体',title:'試験記事',summary:'試験用の見解',url:'https://sports.yahoo.co.jp/example'}]},
+      articles:[{venue:'nakayama',surface:'turf',topic:'内外TB',view_type:'観測',viewpoint:'試験記者',observed_date:prev,published_at:stamp,reviewed_at:stamp,publisher:'試験媒体',title:'試験記事',summary:'試験用の見解',url:'https://sports.yahoo.co.jp/example'}]},
       dirt:{going:{date:day,value:'重',as_of:stamp,source_url:jra},moisture:{date:day,goal:12.1,corner:13.2,as_of:stamp,source_url:jra}}}};
   return {...yes,meetings:[meeting,{venue:'nakayama',date:'2026-12-28',schedule_source:result}]};
 }
@@ -143,4 +143,68 @@ test('measurement prior day displayed explicitly; past going never promoted',asy
 test('an observation timestamp cannot be from another day',()=>{
   assert.equal(helpers.observation({date:day,as_of:prev+'T10:00:00+09:00',source_url:jra},{date:day},at),false);
   assert.equal(helpers.observation({date:prev,as_of:stamp,source_url:jra},{date:prev},at),false);
+});
+
+
+test('article search is tailored to venue, surface, topic and exact reference-period intent',()=>{
+  const sunday=helpers.articleWindow({date:day},prev,at);
+  assert.deepEqual(sunday,{start:prev,end:day,target:day,verified:true});
+  const saturday=helpers.articleWindow({date:prev},null,at);
+  assert.equal(saturday.start,'2026-12-20');assert.equal(saturday.end,prev);assert.equal(saturday.verified,false);
+  const future=helpers.articleWindow({date:'2027-01-03'},null,at);
+  assert.equal(future.end,day);assert.ok(future.start<=future.end);
+  for(const [v,k,t,word] of [['nakayama','turf','内外TB','中山競馬場 芝'],['hanshin','dirt','時計','阪神競馬場 ダート'],['sonoda','dirt','前後TB','園田競馬場 ダート']]){
+    const u=new URL(helpers.articleSearchURL(v,k,t,sunday)),q=u.searchParams.get('q');
+    assert.ok(q.includes(word));assert.match(q,/after:2026-12-25 before:2026-12-28/);
+  }
+});
+test('only verified prior meeting, date, surface, source and reviewed viewpoints are accepted',()=>{
+  const m=example().meetings[0],s={...m.surfaces.turf,kind:'turf'},a=s.articles[0];
+  assert.equal(helpers.referenceDate([m],m,s,at),prev);
+  assert.equal(helpers.referenceDate([m],m,{},at),null);
+  assert.equal(helpers.referenceDate([m,{venue:'nakayama',date:prev,schedule_source:jra}],m,{},at),prev);
+  for(const bad of [{reviewed_at:null},{reviewed_at:'2026-12-27T13:00:00+09:00'},{observed_date:'2026-12-20'},{observed_date:'2026-12-28'},{surface:'dirt'},{venue:'hanshin'},{url:'https://keiba.sponichi.co.jp.evil.test/a'},{view_type:'その他'},{forecast_date:day}]){
+    assert.equal(helpers.selectArticles({...s,articles:[{...a,...bad}]},'内外TB',m,prev,at).length,0);
+  }
+  assert.equal(helpers.selectArticles(s,'内外TB',m,null,at).length,0);
+  const forecast={...a,observed_date:null,forecast_date:day,view_type:'見通し',summary:'試験予想'};
+  const curr={...a,observed_date:day,summary:'当日の試験観測'};
+  const rows=helpers.selectArticles({...s,articles:[forecast,curr,a,a]},'内外TB',m,prev,at);
+  assert.deepEqual(rows.map(x=>x.summary),['当日の試験観測','試験用の見解','試験予想']);
+});
+test('all four article topics have links even if feed is unavailable; article view does not change selection',async()=>{
+  for(const pace of [true,false]){
+    const x=await simulate(pace,{schema:1,status:'unconfigured',meetings:[]});
+    for(const [slot,topic] of [['tb','内外TB'],['position','前後TB'],['time','時計'],['last3f','上がり']]){
+      const links=x.val(slot).all().filter(n=>n.tag==='a');
+      assert.ok(links.some(n=>n.textContent.includes('中山・芝の'+topic+'記事を探す')));
+      assert.match(x.val(slot).text(),/確認済みの参考記事：なし/);
+    }
+    x.change('nakayama1200');
+    assert.match(x.val('tb').text(),/中山・ダート/);
+    x.change('hanshin1600');assert.match(x.val('tb').text(),/阪神・芝/);
+    assert.equal(x.ids.get('tb').value,'flat');
+  }
+});
+test('multiple article viewpoints remain separate, most recent actual observation visible with publisher',async()=>{
+  const f=example(),s=f.meetings[0].surfaces.turf,a=s.articles[0];
+  s.articles.push({...a,observed_date:day,viewpoint:'別の試験騎手',publisher:'別の試験媒体',summary:'逆の見解'});
+  const x=await simulate(true,f);
+  assert.match(x.val('tb').text(),/記事による参考見解（2件）/);
+  assert.match(x.val('tb').text(),/別の試験騎手（別の試験媒体）/);
+  assert.match(x.val('tb').text(),/逆の見解/);assert.match(x.val('tb').text(),/試験用の見解/);
+  assert.match(x.val('tb').text(),/TB・時計の確定判定ではありません/);
+});
+test('offline candidate merger only appends checked articles and preserves official data',()=>{
+  const {attachArticles}=require('../scripts/reviewed-track-articles.cjs');
+  const f=example(),m=f.meetings[0],a=m.surfaces.turf.articles[0];
+  const b={...a,meeting_date:day,topic:'時計'};
+  const r=attachArticles(f,[b],at);
+  assert.equal(r.meetings[0].surfaces.turf.articles.length,2);
+  assert.equal(f.meetings[0].surfaces.turf.articles.length,1);
+  assert.deepEqual(r.meetings[0].surfaces.turf.previous,m.surfaces.turf.previous);
+  assert.deepEqual(r.meetings[0].surfaces.turf.cushion,m.surfaces.turf.cushion);
+  assert.throws(()=>attachArticles(f,[{...b,meeting_date:'2026-12-25'}],at));
+  assert.throws(()=>attachArticles(f,[{...b,reviewed_at:null}],at));
+  assert.throws(()=>attachArticles(f,[b,b],at));
 });

@@ -52,3 +52,11 @@ node --test tests/pace-ratings.test.cjs
 manifestは配列。各項目に `venue`（nakayama/hanshin/kyoto/tokyo/chukyo）、`date`（YYYY-MM-DD）、`captured_at`（タイムゾーン付き実取得時刻）、`source_url`（該当JRA公式馬場ページ）、`page`（保存HTMLの相対パス）を記載。任意で `cushion`、`moist`、`condition`、`condition_received_at` を記載する。HTMLはCP932、条件JSONはUTF-8またはCP932。実際の取得時刻を記録し、過去のデータを現在の値として表示しない。
 
 日付・開催場を照合し、当日測定のクッション値・含水率を優先する。前日測定しかない場合は参考と明記する。馬場状態には同日取得の公式条件データのみ使用し、測定時の馬場状態・前日値で補わない。地方競馬にはJRAのクッション値を転用しない。候補・取得済み原資料は公開リポジトリやPagesに置かない。公開用配信は利用条件・供給方法の確認と別途承認後に行う。既定の公開用JSONは未設定のまま。
+
+
+### 時計・TBの関連記事（入力補助、研究根拠とは別）
+
+- コースを選ぶと、開催場・芝／ダート・内外TB／前後TB／走破時計／上がりの検索リンクを作る。対象日当日までの期間に限定し、確認済みの前回開催日を優先。未確認の場合は土曜は前週日曜、日曜は前日、その他は直近7日間を目安とする。未来の配信日は検索対象に含めない。検索結果の日付・内容は利用者が確認する。
+- 個別記事は人が元記事で照合した短い要旨とリンクだけを使用。媒体名・発言者（または記事の記者見解）・配信日時・対象日を示し、「観測」と「見通し」を区別する。対象開催と確認済み参考開催の観測を受け付けるが、見通しは対象開催日へのものだけ。複数の見解は別々に扱い、最新観測を優先表示する。記事による自動判定・入力変更は行わない。
+- 公開RSSの用途制限を確認済み（[netkeiba RSS利用条件](https://sp.netkeiba.com/?pid=rss)、[日刊スポーツ RSS利用時の注意](https://www.nikkansports.com/rss/)）。公開サイトへのRSS再配信・無許可の自動記事取り込みは行わない。自動で生成されるのは検索リンクであり、確認済み記事一覧は編集確認済みのフィードから取得する。
+- 非公開の検証用JSONに追記する手順: `node scripts/reviewed-track-articles.cjs /private/base.candidate.json /private/editorial.json /private/with_articles.candidate.json`。editorialは配列で `meeting_date`, `venue`, `surface`, `topic`, `view_type`, `viewpoint`, `published_at`, `reviewed_at`, `publisher`, `title`（リンクの短い説明）, `summary`（自分の言葉の短い要旨）, `url` を記載。観測には `observed_date`、見通しには `forecast_date` を指定する。候補は公開用フィードへ自動コピーしない。

@@ -8,10 +8,9 @@
   const officialBaba = 'https://www.jra.go.jp/keiba/baba/';
   const localResult = 'https://www.keiba.go.jp/';
   const weatherSource = 'https://www.jma.go.jp/';
-  const newsSource = 'https://sports.yahoo.co.jp/list/news?genre=keiba';
   const searchSource = 'https://www.google.com/search';
   const officialHosts = new Set(['www.jra.go.jp','jra.jp','app.jra.jp','www.keiba.go.jp','www.urawa-keiba.jp','www.sonoda-himeji.jp','www.nagoyakeiba.com','www.jma.go.jp','www.data.jma.go.jp','data.jma.go.jp']);
-  const articleHosts = new Set(['sports.yahoo.co.jp','news.yahoo.co.jp','www.nikkansports.com','www.sponichi.co.jp','hochi.news','umatoku.hochi.co.jp','www.sanspo.com','www.tokyo-sports.co.jp','the-ans.jp','tospo-keiba.jp']);
+  const articleHosts = new Set(['sports.yahoo.co.jp','news.yahoo.co.jp','www.nikkansports.com','www.sponichi.co.jp','keiba.sponichi.co.jp','umanity.jp','news.netkeiba.com','news.sp.netkeiba.com','hochi.news','umatoku.hochi.co.jp','www.sanspo.com','www.tokyo-sports.co.jp','the-ans.jp','tospo-keiba.jp']);
   const dateFormat = new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'});
   const dateParts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'});
   const timeFormat = new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -62,11 +61,38 @@
     const x=node('aside',null,'dk-track-reference');x.dataset.trackReference=key;x.hidden=true;
     if(inside)at.append(x);else at.after(x);return x;
   }
-  function newsLink(root,venue){
+  const articleTopics={'内外TB':'内伸び OR 外伸び OR 内荒れ OR 外差し','前後TB':'前残り OR 差し OR 先行 OR 追い込み','時計':'時計 OR タイム OR レコード','上がり':'上がり OR 上がり3F'};
+  function shiftDate(d,days){return new Date(Date.parse(d)+days*86400000).toISOString().slice(0,10);}
+  function recentPrevious(d,target){return validDate(d)&&validDate(target)&&d<target&&d>=shiftDate(target,-7);}
+  function referenceDate(meetings,meeting,surface,now){
+    if(!meeting)return null;
+    const prev=surface.previous;
+    const dates=meetings.filter(x=>x.venue===meeting.venue&&recentPrevious(x.date,meeting.date)&&x.date<=jstDate(now)&&sourceURL(x.schedule_source)).map(x=>x.date);
+    if(recentPrevious(prev?.date,meeting.date)&&validStamp(prev.as_of,now)&&jstDate(new Date(prev.as_of))>=prev.date&&sourceURL(prev.source_url))dates.push(prev.date);
+    return dates.sort().at(-1)||null;
+  }
+  function articleWindow(meeting,previous,now){
+    const today=jstDate(now),target=validDate(meeting?.date)?meeting.date:today;
+    const end=target<today?target:today;
+    const weekday=new Date(target+'T12:00:00Z').getUTCDay();
+    const fallback=shiftDate(target,weekday===0?-1:weekday===6?-6:-6);
+    const verified=recentPrevious(previous,target)&&previous<=end;
+    let start=verified?previous:fallback;
+    if(start>end)start=shiftDate(end,-6);
+    return {start,end,target,verified:verified&&!!meeting};
+  }
+  function articleSearchURL(venue,kind,topic,window){
+    if(!Object.hasOwn(venues,venue)||!['turf','dirt'].includes(kind)||!Object.hasOwn(articleTopics,topic))return null;
     const u=new URL(searchSource);
-    u.searchParams.set('q',venues[venue]+'競馬場 馬場 傾向 騎手コメント');
-    u.searchParams.set('tbm','nws');u.searchParams.set('tbs','qdr:w');
-    link(root,u.href,'最近の関連記事を検索');root.append(document.createTextNode(' ／ '));link(root,newsSource,'競馬ニュース一覧');
+    u.searchParams.set('q',venues[venue]+'競馬場 '+(kind==='dirt'?'ダート':'芝')+' 馬場 ('+articleTopics[topic]+') after:'+shiftDate(window.start,-1)+' before:'+shiftDate(window.end,1));
+    u.searchParams.set('tbm','nws');
+    return u.href;
+  }
+  function newsLink(root,venue,kind,topic,meeting,previous,now){
+    const w=articleWindow(meeting,previous,now);
+    link(root,articleSearchURL(venue,kind,topic,w),venues[venue]+'・'+(kind==='dirt'?'ダート':'芝')+'の'+topic+'記事を探す');
+    line(root,dateLabel(w.start)+'〜'+dateLabel(w.end)+' 配信の目安'+(w.verified?'':'（参考開催日未確認）'),'dk-ref-meta');
+    line(root,'検索先で開催場・馬場種別・記事の対象日を確認してください。','dk-ref-meta');
   }
   function officialFor(venue,kind){return local.has(venue)?localResult:kind==='baba'?officialBaba:officialResult;}
   function observation(v,meeting,now){
@@ -83,20 +109,55 @@
       kind==='cushion'?number(info.value,30)!==null&&info.value>0:
       kind==='moisture'&&number(info.goal)!==null&&number(info.corner)!==null;
   }
-  function articleList(root,surface,topic,meeting,previous,now){
-    if(!meeting)return false;
-    if(!validDate(previous)||previous>=meeting.date)previous=null;
+  // Only editorially reviewed, contextualised references. A search result
+  // is not an observation. A forecast never becomes a measured fact.
+  function selectArticles(surface,topic,meeting,previous,now){
+    if(!meeting||!Object.hasOwn(articleTopics,topic))return [];
+    const w=articleWindow(meeting,previous,now);
     const list=Array.isArray(surface.articles)?surface.articles:[];
-    const rows=list.filter(a=>a&&a.topic===topic&&a.venue===meeting?.venue&&a.surface===surface.kind&&
-      [meeting.date,previous].includes(a.observed_date)&&validStamp(a.published_at,now)&&jstDate(new Date(a.published_at))>=a.observed_date&&jstDate(new Date(a.published_at))<=meeting.date&&validDate(a.observed_date)&&plain(a.publisher,50)&&plain(a.title,160)&&plain(a.summary)&&sourceURL(a.url,articleHosts)).slice(0,5);
-    if(!rows.length)return false;
-    line(root,rows[0].summary);
-    const d=details(root,'関係者の見解・関連記事 '+rows.length+'件');d.classList.add('dk-ref-articles');
-    rows.forEach(a=>{
-      const p=node('p');p.append(node('span',a.publisher+' ｜ '+timeLabel(a.published_at)+' 配信・'+dateLabel(a.observed_date)+'の見解','dk-ref-meta'),document.createElement(' '));
-      link(p,sourceURL(a.url,articleHosts),a.title);
-      p.append(document.createElement(' — '+a.summary));d.append(p);
-    });return true;
+    const seen=new Set();
+    return list.filter(a=>{
+      if(!a||a.topic!==topic||a.venue!==meeting.venue||a.surface!==surface.kind||
+        !plain(a.publisher,50)||!plain(a.viewpoint,60)||!plain(a.title,100)||!plain(a.summary,120)||
+        !validStamp(a.published_at,now)||!validStamp(a.reviewed_at,now)||Date.parse(a.reviewed_at)<Date.parse(a.published_at)||
+        !sourceURL(a.url,articleHosts))return false;
+      const published=jstDate(new Date(a.published_at));
+      if(published<w.start||published>w.end)return false;
+      if(a.view_type==='観測'){
+        if(!validDate(a.observed_date)||![meeting.date,w.verified?previous:null].includes(a.observed_date)||published<a.observed_date||a.forecast_date!=null)return false;
+      }else if(a.view_type==='見通し'){
+        if(a.forecast_date!==meeting.date||a.observed_date!=null||published>a.forecast_date)return false;
+      }else return false;
+      return true;
+    }).sort((a,b)=>{
+      // Prefer actual observations, then the most recent subject date and release.
+      return Number(b.view_type==='観測')-Number(a.view_type==='観測')||
+        (b.observed_date||b.forecast_date).localeCompare(a.observed_date||a.forecast_date)||
+        Date.parse(b.published_at)-Date.parse(a.published_at);
+    }).filter(a=>{
+      const key=sourceURL(a.url,articleHosts)+'|'+a.viewpoint+'|'+a.view_type+'|'+(a.observed_date||a.forecast_date);
+      if(seen.has(key))return false;seen.add(key);return true;
+    });
+  }
+  function articleList(root,surface,topic,meeting,previous,now){
+    const rows=selectArticles(surface,topic,meeting,previous,now);
+    if(!rows.length){line(root,'確認済みの参考記事：なし','dk-ref-meta');return false;}
+    title(root,'記事による参考見解（'+(rows.length>5?'最新5/'+rows.length:rows.length)+'件）');
+    const show=(dest,a)=>{
+      const p=node('div',null,'dk-ref-article');
+      line(p,a.viewpoint+'（'+a.publisher+'）｜'+dateLabel(a.observed_date||a.forecast_date)+'の'+(a.view_type==='観測'?'所感・見解':'見通し'),'dk-ref-meta');
+      line(p,a.summary);
+      link(p,sourceURL(a.url,articleHosts),'元記事：'+a.title);
+      line(p,timeLabel(a.published_at)+' 配信','dk-ref-meta');
+      dest.append(p);
+    };
+    rows.slice(0,2).forEach(a=>show(root,a));
+    if(rows.length>2){
+      const d=details(root,'他の見解 '+Math.min(3,rows.length-2)+'件');d.classList.add('dk-ref-articles');
+      rows.slice(2,5).forEach(a=>show(d,a));
+    }
+    line(root,'記事の見解であり、TB・時計の確定判定ではありません。','dk-ref-meta');
+    return true;
   }
   function measurement(root,meeting,surface,kind,now,venue){
     let info=surface[kind],prior=false;
@@ -175,7 +236,7 @@
   function validSummary(x,max){
     return x&&count(x.total,max)&&count(x.compared,x.total)&&count(x.faster,x.compared)&&count(x.standard,x.compared)&&count(x.slower,x.compared)&&x.faster+x.standard+x.slower===x.compared&&['速い','標準','かかる','判定保留'].includes(x.verdict)&&(x.compared>0||x.verdict==='判定保留');
   }
-  function clock(root,surface,axis,meeting,now,venue){
+  function clock(root,surface,axis,meeting,now,venue,previous){
     const label=axis==='time'?'走破時計':'レース上がり3F';
     let found=false;
     for(const [key,caption] of [['previous','前回開催'],['current','対象開催']]){
@@ -191,9 +252,10 @@
       link(d,sourceURL(group.source_url),'公式結果');
     }
     if(!found){line(root,label+'：比較データ未取得');link(root,officialFor(venue,'result'),'公式結果を確認');}
-    if(axis==='time')articleList(root,surface,'時計',meeting,surface.previous?.date,now);
+    const topic=axis==='time'?'時計':'上がり';
+    articleList(root,surface,topic,meeting,previous,now);newsLink(root,venue,surface.kind,topic,meeting,previous,now);
   }
-  function position(root,surface,meeting,now,venue){
+  function position(root,surface,meeting,now,venue,previous){
     let found=false;
     for(const [key,caption] of [['previous','前回開催'],['current','対象開催']]){
       const g=surface[key],p=g?.position;
@@ -204,13 +266,11 @@
       const d=details(root,'集計条件・出典');line(d,p.rule);line(d,'位置取りだけではTBを断定しません。','dk-ref-meta');link(d,sourceURL(g.source_url),'公式結果');
     }
     if(!found){line(root,'前後の傾向：位置取りデータ未取得');link(root,officialFor(venue,'result'),'公式結果を確認');}
-    if(!articleList(root,surface,'前後TB',meeting,surface.previous?.date,now)){const d=details(root,'関連する見解を探す');newsLink(d,venue);}
+    articleList(root,surface,'前後TB',meeting,previous,now);newsLink(root,venue,surface.kind,'前後TB',meeting,previous,now);
   }
-  function tb(root,surface,meeting,now,venue){
-    const found=articleList(root,surface,'内外TB',meeting,surface.previous?.date,now);
-    if(!found)line(root,'内外TB：確認済みの見解なし');
-    const d=details(root,'最新記事を探す');newsLink(d,venue);
-    line(d,'検索結果は参考資料です。開催日・芝ダート・実際の進路を確認してください。','dk-ref-meta');
+  function tb(root,surface,meeting,now,venue,previous){
+    articleList(root,surface,'内外TB',meeting,previous,now);
+    newsLink(root,venue,surface.kind,'内外TB',meeting,previous,now);
   }
   function init(){
     const isPace=!!document.getElementById('courseChoice');
@@ -233,6 +293,7 @@
       if(venue!==currentVenue){chosen=null;currentVenue=venue;}
       const kind=valid&&RaceContext.isDirt(key)?'dirt':'turf';
       const selection=selectMeeting(meetings,venue,today,chosen),m=selection.meeting,s={...group(m?.surfaces?.[kind]),kind};
+      const refDate=referenceDate(meetings,m,s,now);
       Object.entries(slots).forEach(([k,x])=>{
         if(!x)return;
         x.replaceChildren();
@@ -252,7 +313,7 @@
             button.onclick=()=>{chosen=x.date;paint();};options.append(button,document.createTextNode(' '));
           });
         }
-        if(s.previous&&validDate(s.previous.date)&&s.previous.date<m.date)line(d,'参考開催日：'+dateLabel(s.previous.date),'dk-ref-meta');
+        if(refDate)line(d,'参考開催日：'+dateLabel(refDate),'dk-ref-meta');
         else line(d,'参考開催日：未確認','dk-ref-meta');
       }else{
         line(d,loadStatus==='loading'?'開催情報を確認中…':loadStatus==='error'?'開催情報の取得に失敗しました。':'開催情報：未取得');
@@ -264,7 +325,7 @@
       const wd=details(slots.going,'天候・降水量');
       if(typeof DKWeatherReference!=='undefined'){
         const token=++weatherToken;
-        const previous=validDate(s.previous?.date)&&s.previous.date<m?.date?s.previous.date:null;
+        const previous=refDate;
         const loading=node('p','気象庁の情報を取得中…','dk-ref-meta');wd.append(loading);
         DKWeatherReference.load({venue,target:m?.date,previous},now).then(result=>{
           if(token!==weatherToken||!wd.isConnected)return;
@@ -274,8 +335,8 @@
           loading.remove();showWeather(wd,null);
         });
       }else weather(wd,m,now);
-      tb(slots.tb,s,m,now,venue);position(slots.position,s,m,now,venue);
-      clock(slots.time,s,'time',m,now,venue);clock(slots.last3f,s,'last3f',m,now,venue);
+      tb(slots.tb,s,m,now,venue,refDate);position(slots.position,s,m,now,venue,refDate);
+      clock(slots.time,s,'time',m,now,venue,refDate);clock(slots.last3f,s,'last3f',m,now,venue,refDate);
     }
     async function refreshFeed(){
       const token=++request;loadStatus='loading';meetings=[];lastFetch=Date.now();paint();
@@ -299,5 +360,6 @@
     priorKey=course.value;refreshFeed();
   }
   if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
-  if(typeof module!=='undefined')module.exports={jstDate,validFeed,selectMeeting,validSummary,sourceURL,priorObservation,observation};
+  if(typeof module!=='undefined')module.exports={jstDate,validFeed,selectMeeting,validSummary,sourceURL,priorObservation,observation,referenceDate,articleWindow,articleSearchURL,selectArticles};
 })();
+
