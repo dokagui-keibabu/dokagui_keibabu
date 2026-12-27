@@ -396,7 +396,7 @@
       time:slot(isPace?anchor('clock','label'):anchor('tag-clock-none','.tagrow'),'time',!isPace),
       last3f:slot(isPace?anchor('finish','label'):anchor('tag-finish-none','.tagrow'),'last3f',!isPace)
     };
-    let meetings=[],loadStatus='loading',chosen=null,currentVenue=null,priorKey='',request=0,lastFetch=0,weatherToken=0;
+    let meetings=[],loadStatus='loading',feedAsOf=null,chosen=null,currentVenue=null,priorKey='',request=0,lastFetch=0,weatherToken=0;
     function paint(){
       const now=new Date(),today=jstDate(now),key=course.value,venue=key.replace(/\d+$/,'');
       const valid=Object.hasOwn(venues,venue)&&typeof RaceContext!=='undefined'&&Object.hasOwn(RaceContext.courses,key);
@@ -413,6 +413,7 @@
       const d=slots.date;const row=node('div',null,'dk-ref-row');
       row.append(node('b','本日 '+dateLabel(today),'dk-ref-date'));
       const refresh=node('button','情報を更新','dk-ref-control');refresh.type='button';refresh.disabled=loadStatus==='loading';refresh.onclick=()=>refreshFeed();row.append(refresh);d.append(row);
+      if(feedAsOf)line(d,'配信データ更新：'+timeLabel(feedAsOf)+'（日本時間）','dk-ref-meta');
       line(d,'対象：'+venues[venue]+'・'+(kind==='dirt'?'ダート':'芝'));
       if(m){
         const prefix=m.date===today?'対象開催日':m.date>today?'次回開催日（予定）':'直近開催日（参考）';
@@ -429,6 +430,7 @@
         line(d,loadStatus==='loading'?'開催情報を確認中…':loadStatus==='error'?'開催情報の取得に失敗しました。':'開催情報：未取得');
         link(d,officialFor(venue,'result'),'開催・成績を確認');
       }
+      line(d,'情報を更新：配信済みデータの再読込です。公式サイトを直接更新する操作ではありません。','dk-ref-meta');
       line(d,'参考情報は入力に自動反映しません。馬場の公式値は確認時点の情報です。','dk-ref-meta');
       for(const k of ['going','cushion','moisture'])if(slots[k]&&!slots[k].hidden)measurement(slots[k],m,s,k,now,venue);
       if(kind==='turf'){const md=details(slots.going,'芝の含水率');measurement(md,m,s,'moisture',now,venue);}
@@ -449,13 +451,13 @@
       clock(slots.time,s,'time',m,now,venue,refDate);clock(slots.last3f,s,'last3f',m,now,venue,refDate);
     }
     async function refreshFeed(){
-      const token=++request;loadStatus='loading';meetings=[];lastFetch=Date.now();paint();
+      const token=++request;loadStatus='loading';meetings=[];feedAsOf=null;lastFetch=Date.now();paint();
       try{
         const res=await fetch('track-reference-data.json',{cache:'no-store'});
         if(!res.ok)throw Error('unavailable');
-        const result=validFeed(await res.json(),new Date());
-        if(token!==request)return;meetings=result;loadStatus='ready';
-      }catch{if(token!==request)return;meetings=[];loadStatus='error';}
+        const raw=await res.json(),result=validFeed(raw,new Date());
+        if(token!==request)return;meetings=result;feedAsOf=raw.status==='ready'?raw.updated_at:null;loadStatus='ready';
+      }catch{if(token!==request)return;meetings=[];feedAsOf=null;loadStatus='error';}
       paint();
     }
     function onCourse(){

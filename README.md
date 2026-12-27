@@ -45,7 +45,7 @@ node --test tests/pace-ratings.test.cjs
 
 ### JRA公式馬場情報（非公開候補の検証）
 
-公開サイトの外部読み込みに必要なCORS許可は確認できていないため、JRAに直接アクセスする自動取得・定期配信は設定しない。取得済みの公式ページ・測定断片と同日の確認時刻から、非公開の確認用JSONを生成する。
+公開サイトの外部読み込みに必要なCORS許可は確認できていないため、ブラウザーからJRAへ直接アクセスする自動取得・定期配信は設定しない。取得済みの公式ページ・測定断片と同日の確認時刻から、非公開の確認用JSONを生成する。
 
 `python -B scripts/jra_track_reference.py --manifest /private/manifest.json --output /private/baba.candidate.json`
 
@@ -66,7 +66,7 @@ manifestは配列。各項目に `venue`（nakayama/hanshin/kyoto/tokyo/chukyo�
 - JRA公式の開催別成績メニュー・全レース結果の保存HTMLから、日付・競馬場・レース番号・公式結果リンクを照合する。確定済みの平地競走だけを芝／ダートに区分し、障害・未確定・取得できない競走は別に数える。各レースの勝ち時計・レース上がり3F（勝ち馬個別の上がりではない）・前半の公式ラップ境界までの距離と所要時間、レコード表示、上位3頭の4角通過順位と人気を扱う。通過順位に不明があっても時計が確認できる場合は別に表示する。
 - 位置取りは4角3番手以内の3着以内頭数、4角で後ろ半分の3着以内頭数、4角単独先頭馬の3着以内競走数（4番人気以下も別集計）を表示。少頭数では前二つの区分が重なる場合がある。道中の逃げ馬と4角先頭馬を同一視せず、集計から前後TBを自動認定しない。ペース区分や速度の新しい閾値は作らない。
 - 日曜は前日の土曜、土曜は前週日曜の同場結果を参照する。該当しなければ未確認とし、より古い開催や別場で穴埋めしない。対象開催と参考開催を合算しない。基準時計が整備されるまでは時計・上がりの総合判定は保留し、実測値と記事を示す。公式のレコード・レコードタイ表示は該当競走についてのみ掲示する。
-- 非公開確認用の生成: `python -B scripts/jra_result_reference.py --manifest /private/results_manifest.json --base /private/base.candidate.json --output /private/results.candidate.json`（lxmlが必要、baseは任意）。manifestは配列で `venue`（nakayama/hanshin/kyoto/tokyo/chukyo）、`date`、`html`（全レース結果HTML）、`menu`（開催別メニューHTML）、`captured_at`（実際に保存・確認したタイムゾーン付き日時）を指定。確認時点より未来の発走レース、公式結果URL未確認の競走は採用しない。地方競馬は公式リンクのみで、別途NARの成績形式を検証する。
+- 非公開確認用の生成: `python -B scripts/jra_result_reference.py --manifest /private/results_manifest.json --base /private/base.candidate.json --output /private/results.candidate.json`（lxmlが必要、baseは任意）。manifestは配列で `venue`（nakayama/hanshin/kyoto/tokyo/chukyo）、`date`、`html`（全レース結果HTML）、`menu`（開催別メニューHTML）、`captured_at`（実際に保存・確認したタイムゾーン付き日時）を指定。確認時点より未来の発走レース、公式結果URL未確認の競走は採用しない。地方競馬の成績形式は次節を参照。
 - 実際の取得済みHTML・数値入り候補は公開リポジトリに入れない。自動取得・自動配信の設定は別途承認および利用条件確認の後。公開配信JSONは既定の未設定状態を維持する。
 
 ### 地方競馬のレース結果（入力補助・非公開候補作成）
@@ -82,3 +82,19 @@ python -B scripts/nar_result_reference.py --manifest /private/nar-manifest.json 
 ```
 
 新しい候補だけをサイト外に出力する。未取得の競走は0や推定値で埋めない。入力・TB判定・研究値・保存形式には反映しない。中央・記事・天候データは保持する。本番フィードへの反映は別途承認が必要。
+
+
+### 公式情報の限定取得・非公開更新（運用前のレビュー）
+
+`scripts/refresh_track_reference.py` は、公式サイトの公開ナビゲーションから開催・成績へのリンクを発見し、確認時刻と開催日を照合して、非公開の候補JSONを更新する1回実行のコマンド。定期実行・公開配信は設定していない。利用条件と実行場所を確認した運用者だけが、許可された範囲で実行すること。
+
+```sh
+python -m pip install lxml
+python -B scripts/refresh_track_reference.py --state-dir /private/track-reference --venues nakayama sonoda --max-requests 30 --approved-live-fetch
+```
+
+- JRAは公開の開催選択・開催別成績メニュー・全レース結果と公式馬場ページから取得。NARは公式月別開催日程→当日メニュー→確定成績。将来開催は予定としてのみ保持。リンクが確認できない開催や競走は推測しない。
+- 取得上限（既定40、最大60リクエスト）、1.5秒間隔、タイムアウト、アクセス拒否時の停止を設ける。次回実行では確認済みの過去開催・同条件を確認した地方競走の再取得を省く。欠損分を補うが、未取得の結果を0件や推定値で置換しない。訂正確認が必要な場合だけ `--refresh-complete` を指定する。
+- `current.candidate.json` と `refresh-status.json` をサイト外の専用ディレクトリへ排他的・原子的に書き込む。取得した実データ・原HTMLはGitHubやPagesに保存しない。候補は公開フィードへ自動コピーしない。記事は自動収集しない。基準時計・総合時計判定・前後TB自動判定も未設定のまま。
+- ツール画面の「情報を更新」は配信済みデータを再読込する操作であり、公式サイトへの取得処理の実行ではない。フィードの時刻と個別測定・成績の確認時刻を区別する。
+- 定期実行を有効にする前に、JRA・NARのサイト利用条件 を含む各提供者の許可範囲、取得間隔、非公開保管場所、公開可否を確認する。利用条件・定期実行・公開配信の承認は別々であり、本PRでは運用開始しない。

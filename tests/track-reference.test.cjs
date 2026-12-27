@@ -75,6 +75,7 @@ async function simulate(pace,feed,provider){
 for(const pace of [false,true])test((pace?'pace':'course')+' displays reference independently of user inputs',async()=>{
   const x=await simulate(pace,example());
   assert.match(x.val('date').text(),/2026\/12\/27/);
+  assert.match(x.val('date').text(),/配信データ更新/);assert.match(x.val('date').text(),/配信済みデータの再読込/);
   assert.match(x.val('going').text(),/稍重/);assert.match(x.val('going').text(),/晴れ（試験）/);
   assert.match(x.val('cushion').text(),/8.9/);
   assert.match(x.val('time').text(),/6競走中 5競走/);
@@ -86,7 +87,7 @@ for(const pace of [false,true])test((pace?'pace':'course')+' displays reference 
   assert.match(x.val('moisture').text(),/12.1%/);assert.doesNotMatch(x.val('tb').text(),/試験用の見解/);
   x.change('hanshin1600');assert.match(x.val('going').text(),/未取得/);assert.doesNotMatch(x.val('going').text(),/稍重/);
   x.change('nakayama2000');x.feed(new Error('offline'));await x.refresh();
-  assert.match(x.val('date').text(),/取得に失敗/);assert.match(x.val('time').text(),/未取得/);assert.doesNotMatch(x.val('time').text(),/かかる/);
+  assert.match(x.val('date').text(),/取得に失敗/);assert.doesNotMatch(x.val('date').text(),/配信データ更新/);assert.match(x.val('time').text(),/未取得/);assert.doesNotMatch(x.val('time').text(),/かかる/);
 });
 test('future observations and wrong surface never display', async()=>{
   const f=example();f.meetings[0].surfaces.turf.going.as_of='2026-12-27T14:00:00+09:00';
