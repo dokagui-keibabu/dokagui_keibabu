@@ -60,3 +60,11 @@ manifestは配列。各項目に `venue`（nakayama/hanshin/kyoto/tokyo/chukyo�
 - 個別記事は人が元記事で照合した短い要旨とリンクだけを使用。媒体名・発言者（または記事の記者見解）・配信日時・対象日を示し、「観測」と「見通し」を区別する。対象開催と確認済み参考開催の観測を受け付けるが、見通しは対象開催日へのものだけ。複数の見解は別々に扱い、最新観測を優先表示する。記事による自動判定・入力変更は行わない。
 - 公開RSSの用途制限を確認済み（[netkeiba RSS利用条件](https://sp.netkeiba.com/?pid=rss)、[日刊スポーツ RSS利用時の注意](https://www.nikkansports.com/rss/)）。公開サイトへのRSS再配信・無許可の自動記事取り込みは行わない。自動で生成されるのは検索リンクであり、確認済み記事一覧は編集確認済みのフィードから取得する。
 - 非公開の検証用JSONに追記する手順: `node scripts/reviewed-track-articles.cjs /private/base.candidate.json /private/editorial.json /private/with_articles.candidate.json`。editorialは配列で `meeting_date`, `venue`, `surface`, `topic`, `view_type`, `viewpoint`, `published_at`, `reviewed_at`, `publisher`, `title`（リンクの短い説明）, `summary`（自分の言葉の短い要旨）, `url` を記載。観測には `observed_date`、見通しには `forecast_date` を指定する。候補は公開用フィードへ自動コピーしない。
+
+### 確定レース結果（非公開候補の検証）
+
+- JRA公式の開催別成績メニュー・全レース結果の保存HTMLから、日付・競馬場・レース番号・公式結果リンクを照合する。確定済みの平地競走だけを芝／ダートに区分し、障害・未確定・取得できない競走は別に数える。各レースの勝ち時計・レース上がり3F（勝ち馬個別の上がりではない）・前半の公式ラップ境界までの距離と所要時間、レコード表示、上位3頭の4角通過順位と人気を扱う。通過順位に不明があっても時計が確認できる場合は別に表示する。
+- 位置取りは4角3番手以内の3着以内頭数、4角で後ろ半分の3着以内頭数、4角単独先頭馬の3着以内競走数（4番人気以下も別集計）を表示。少頭数では前二つの区分が重なる場合がある。道中の逃げ馬と4角先頭馬を同一視せず、集計から前後TBを自動認定しない。ペース区分や速度の新しい閾値は作らない。
+- 日曜は前日の土曜、土曜は前週日曜の同場結果を参照する。該当しなければ未確認とし、より古い開催や別場で穴埋めしない。対象開催と参考開催を合算しない。基準時計が整備されるまでは時計・上がりの総合判定は保留し、実測値と記事を示す。公式のレコード・レコードタイ表示は該当競走についてのみ掲示する。
+- 非公開確認用の生成: `python -B scripts/jra_result_reference.py --manifest /private/results_manifest.json --base /private/base.candidate.json --output /private/results.candidate.json`（lxmlが必要、baseは任意）。manifestは配列で `venue`（nakayama/hanshin/kyoto/tokyo/chukyo）、`date`、`html`（全レース結果HTML）、`menu`（開催別メニューHTML）、`captured_at`（実際に保存・確認したタイムゾーン付き日時）を指定。確認時点より未来の発走レース、公式結果URL未確認の競走は採用しない。地方競馬は公式リンクのみで、別途NARの成績形式を検証する。
+- 実際の取得済みHTML・数値入り候補は公開リポジトリに入れない。自動取得・自動配信の設定は別途承認および利用条件確認の後。公開配信JSONは既定の未設定状態を維持する。

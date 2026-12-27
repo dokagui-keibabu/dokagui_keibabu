@@ -208,3 +208,52 @@ test('offline candidate merger only appends checked articles and preserves offic
   assert.throws(()=>attachArticles(f,[{...b,reviewed_at:null}],at));
   assert.throws(()=>attachArticles(f,[b,b],at));
 });
+
+function rawResult(race_no=1,d=prev,kind='turf'){
+  return {race_no,distance:1200,track:(kind==='turf'?'芝':'ダート')+'・右',going:'稍重',age_group:'2歳',race_class:'未勝利',
+    start_at:d+'T09:00:00+09:00',winning_ticks:720,last3f_ticks:360,early_m:600,early_ticks:360,record_status:'record',
+    field_size:6,podium:[{finish:1,corner:1,popularity:5},{finish:2,corner:4,popularity:1},{finish:3,corner:5,popularity:2}],
+    leaders:[{finish:1,popularity:5}],source_url:'https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde010620260508'+String(race_no).padStart(2,'0')+d.replaceAll('-','')+'/AA'};
+}
+function rawGroup(rows,d=prev){
+  const axis={total:rows.length,compared:0,faster:0,standard:0,slower:0,verdict:'判定保留'};
+  return {date:d,as_of:stamp,source_url:result,coverage:{expected:12,confirmed:rows.length,excluded:1,unknown:11-rows.length},race_rows:rows,time:{...axis,records:rows.filter(x=>x.record_status==='record').length,record_ties:0},last3f:axis};
+}
+test('raw official race rows are validated independently from benchmarks',()=>{
+  const r=rawResult(),g=rawGroup([r]);
+  assert.equal(helpers.validRaceRows(g,'turf',at).length,1);
+  assert.equal(helpers.validRaceRows(g,'dirt',at),null);
+  for(const bad of [{record_status:'fast'},{winning_ticks:120},{last3f_ticks:700},{source_url:result},{source_url:r.source_url.replace('20261226','20261225')},{start_at:day+'T09:00:00+09:00'},{podium:[{finish:1,corner:9,popularity:1}]}]){
+    assert.equal(helpers.validRaceRows(rawGroup([{...r,...bad}]),'turf',at),null);
+  }
+  assert.equal(helpers.validRaceRows(rawGroup([r,r]),'turf',at),null);
+  assert.deepEqual(helpers.positionFacts([r]),{races:1,known:3,front:1,back:2,leaderRaces:1,leadersTop3:1,nonfavRaces:1,nonfavTop3:1});
+  assert.equal(helpers.timeText(1242),'2:04.2');assert.equal(helpers.timeText(361),'36.1秒');
+});
+test('both tools display actual clocks, record marks, podium position and source without adopting an unsupported benchmark',async()=>{
+  for(const pace of [true,false]){
+    const f=example(),m=f.meetings[0];m.surfaces.turf.previous=rawGroup([rawResult()]);
+    const x=await simulate(pace,f);
+    assert.match(x.val('time').text(),/基準時計未整備/);
+    assert.match(x.val('time').text(),/1:12.0/);assert.match(x.val('time').text(),/1R レコード/);
+    assert.match(x.val('last3f').text(),/36.0秒/);
+    assert.match(x.val('position').text(),/4角3番手以内 1頭/);
+    assert.match(x.val('position').text(),/4番人気以下 1\/1競走/);
+    assert.match(x.val('position').text(),/1着：4角1番手（5人気）/);
+    assert.ok(x.val('time').all().some(n=>n.href===rawResult().source_url));
+    assert.equal(x.ids.get('tb').value,'flat');
+    x.change('nakayama1200');assert.doesNotMatch(x.val('time').text(),/1:12.0/);
+  }
+});
+test('Saturday never substitutes Friday for previous Sunday',()=>{
+  const sat={venue:'nakayama',date:prev,schedule_source:jra},fri={...sat,date:'2026-12-25'},sun={...sat,date:'2026-12-20'};
+  assert.equal(helpers.referenceDate([fri,sat],sat,{},at),null);
+  assert.equal(helpers.referenceDate([sun,fri,sat],sat,{},at),'2026-12-20');
+});
+test('incomplete position info leaves raw clock display intact; tied leaders excluded from single leader count',()=>{
+  const r={...rawResult(),field_size:null,podium:null,leaders:null};
+  assert.ok(helpers.validRaceRows(rawGroup([r]),'turf',at));
+  assert.equal(helpers.positionFacts([r]).races,0);
+  const two={...rawResult(),leaders:[{finish:1,popularity:5},{finish:6,popularity:1}]};
+  assert.equal(helpers.positionFacts([two]).leaderRaces,0);
+});

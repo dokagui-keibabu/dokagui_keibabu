@@ -69,7 +69,9 @@
     const prev=surface.previous;
     const dates=meetings.filter(x=>x.venue===meeting.venue&&recentPrevious(x.date,meeting.date)&&x.date<=jstDate(now)&&sourceURL(x.schedule_source)).map(x=>x.date);
     if(recentPrevious(prev?.date,meeting.date)&&validStamp(prev.as_of,now)&&jstDate(new Date(prev.as_of))>=prev.date&&sourceURL(prev.source_url))dates.push(prev.date);
-    return dates.sort().at(-1)||null;
+    const weekday=new Date(meeting.date+'T12:00:00Z').getUTCDay();
+    const expected=weekday===6?shiftDate(meeting.date,-6):weekday===0?shiftDate(meeting.date,-1):null;
+    return expected?(dates.includes(expected)?expected:null):dates.sort().at(-1)||null;
   }
   function articleWindow(meeting,previous,now){
     const today=jstDate(now),target=validDate(meeting?.date)?meeting.date:today;
@@ -236,20 +238,91 @@
   function validSummary(x,max){
     return x&&count(x.total,max)&&count(x.compared,x.total)&&count(x.faster,x.compared)&&count(x.standard,x.compared)&&count(x.slower,x.compared)&&x.faster+x.standard+x.slower===x.compared&&['速い','標準','かかる','判定保留'].includes(x.verdict)&&(x.compared>0||x.verdict==='判定保留');
   }
+  function groupValid(g,key,meeting,previous,now){
+    return !!meeting&&validDate(g?.date)&&(key==='current'?g.date===meeting.date:g.date===previous)&&
+      validStamp(g.as_of,now)&&jstDate(new Date(g.as_of))>=g.date&&sourceURL(g.source_url);
+  }
+  function validRaceRows(g,surface,now){
+    if(!Array.isArray(g?.race_rows)||g.race_rows.length>12)return null;
+    const c=g.coverage,seen=new Set();
+    if(!c||c.expected!==12||!count(c.confirmed)||!count(c.excluded)||!count(c.unknown)||c.confirmed+c.excluded+c.unknown!==12||g.race_rows.length>c.confirmed)return null;
+    for(const r of g.race_rows){
+      const jraURL=sourceURL(r?.source_url);
+      const url=jraURL?new URL(jraURL):null;
+      const raceCode=url?.searchParams.get('CNAME');
+      if(!r||!count(r.race_no)||r.race_no<1||seen.has(r.race_no)||!url||url.hostname!=='www.jra.go.jp'||url.pathname!=='/JRADB/accessS.html'||[...url.searchParams.keys()].length!==1||url.hash||!raceCode||!/^pw01sde\d+\/[a-fA-F0-9]{2}$/.test(raceCode)||
+         !raceCode.split('/')[0].endsWith(String(r.race_no).padStart(2,'0')+g.date.replaceAll('-',''))||
+         !Number.isInteger(r.distance)||r.distance<800||r.distance>5000||!plain(r.track,30)||!r.track.startsWith(surface==='turf'?'芝・':'ダート・')||
+         !['良','稍重','重','不良'].includes(r.going)||!plain(r.age_group,30)||!plain(r.race_class,30)||
+         !validStamp(r.start_at,now)||Date.parse(r.start_at)>Date.parse(g.as_of)||jstDate(new Date(r.start_at))!==g.date||
+         !Number.isInteger(r.winning_ticks)||r.winning_ticks<r.distance/25*10||r.winning_ticks>r.distance/8*10||
+         !Number.isInteger(r.last3f_ticks)||r.last3f_ticks<250||r.last3f_ticks>650||r.last3f_ticks>=r.winning_ticks||
+         !Number.isInteger(r.early_m)||r.early_m<=0||r.early_m>r.distance/2||!Number.isInteger(r.early_ticks)||r.early_ticks<=0||r.early_ticks>=r.winning_ticks||
+         !['record','tie','not_marked'].includes(r.record_status))return null;
+      if(r.field_size===null){
+        if(r.podium!==null||r.leaders!==null)return null;
+      }else{
+        const n=r.field_size;
+        if(!Number.isInteger(n)||n<3||n>32||!Array.isArray(r.podium)||r.podium.length<3||r.podium.length>n||
+           !r.podium.some(x=>x?.finish===1)||!Array.isArray(r.leaders)||!r.leaders.length||r.leaders.length>n||
+           !r.podium.every(x=>x&&Number.isInteger(x.finish)&&x.finish>=1&&x.finish<=3&&Number.isInteger(x.corner)&&x.corner>=1&&x.corner<=n&&Number.isInteger(x.popularity)&&x.popularity>=1&&x.popularity<=n)||
+           !r.leaders.every(x=>x&&Number.isInteger(x.finish)&&x.finish>=1&&x.finish<=n&&Number.isInteger(x.popularity)&&x.popularity>=1&&x.popularity<=n))return null;
+      }
+      seen.add(r.race_no);
+    }
+    return [...g.race_rows].sort((a,b)=>a.race_no-b.race_no);
+  }
+  function positionFacts(rows){
+    const valid=rows.filter(r=>r.field_size!==null);
+    const all=valid.flatMap(r=>r.podium.map(x=>({...x,size:r.field_size})));
+    const leaders=valid.filter(r=>r.leaders.length===1).map(r=>r.leaders[0]);
+    const nonfav=leaders.filter(x=>x.popularity>=4);
+    return {races:valid.length,known:all.length,front:all.filter(x=>x.corner<=3).length,back:all.filter(x=>x.corner>x.size/2).length,
+      leaderRaces:leaders.length,leadersTop3:leaders.filter(x=>x.finish<=3).length,nonfavRaces:nonfav.length,nonfavTop3:nonfav.filter(x=>x.finish<=3).length};
+  }
+  function timeText(ticks){const m=Math.floor(ticks/600),s=((ticks%600)/10).toFixed(1);return m?m+':'+s.padStart(4,'0'):s+'秒';}
+  function groupMeta(root,g,rows){
+    line(root,dateLabel(g.date)+' ｜ '+rows.length+'競走確認・全体 '+g.coverage.confirmed+'/12競走'+(g.coverage.excluded?'（対象外 '+g.coverage.excluded+'）':'')+(g.coverage.unknown?'・未取得 '+g.coverage.unknown:'')+' ｜ '+timeLabel(g.as_of)+' 確認','dk-ref-meta');
+  }
+  function resultLine(root,r,body){
+    const p=node('div',null,'dk-ref-article');
+    link(p,r.source_url,r.race_no+'R '+r.distance+'m・'+r.going+'｜'+r.age_group+' '+r.race_class);
+    line(p,body);
+    root.append(p);
+  }
   function clock(root,surface,axis,meeting,now,venue,previous){
     const label=axis==='time'?'走破時計':'レース上がり3F';
     let found=false;
-    for(const [key,caption] of [['previous','前回開催'],['current','対象開催']]){
-      const group=surface[key];const a=group?.[axis];
-      if(!validDate(group?.date)||(key==='current'?group.date!==meeting.date:group.date>=meeting.date)||!validStamp(group.as_of,now)||jstDate(new Date(group.as_of))<group.date||!sourceURL(group.source_url)||!validSummary(a,12))continue;
+    for(const [key,caption] of [['previous','参考開催'],['current','対象開催']]){
+      const g=surface[key],a=g?.[axis];
+      if(!groupValid(g,key,meeting,previous,now)||!validSummary(a,12))continue;
+      const rows=validRaceRows(g,surface.kind,now);
+      if(g.race_rows!==undefined&&(!rows||rows.length!==a.total))continue;
       found=true;title(root,caption+' '+label+'：'+a.verdict);
-      line(root,dateLabel(group.date)+' ｜ '+a.total+'競走中 '+a.compared+'競走を比較','dk-ref-meta');
-      if(axis==='time'&&count(a.records,a.total)&&count(a.record_ties,a.total-a.records)&&(a.records||a.record_ties))
-        line(root,'レコード '+a.records+'競走・レコードタイ '+a.record_ties+'競走（該当競走の速さ。馬場全体は別判定）');
-      const d=details(root,'内訳と出典');
-      line(d,'速い '+a.faster+' ／ 標準 '+a.standard+' ／ かかる '+a.slower+'競走');
-      line(d,'同条件の近年基準と照合。ペース・能力差の影響は残ります。','dk-ref-meta');
-      link(d,sourceURL(group.source_url),'公式結果');
+      if(rows){
+        groupMeta(root,g,rows);
+        if(!a.compared)line(root,'基準時計未整備。実測値を表示し、速い・遅いは判定保留。','dk-ref-meta');
+        else line(root,a.total+'競走中 '+a.compared+'競走を比較','dk-ref-meta');
+        if(axis==='time'){
+          const records=rows.filter(r=>r.record_status==='record'||r.record_status==='tie');
+          for(const r of records)line(root,r.race_no+'R '+(r.record_status==='record'?'レコード':'レコードタイ')+'：'+timeText(r.winning_ticks)+'（該当競走の速い時計・馬場全体は別判定）');
+        }
+        if(rows.length){
+          const d=details(root,label+'の実測値・公式結果 '+rows.length+'競走');
+          if(axis==='last3f')line(d,'レース全体のラップ上がり。勝ち馬個別の上がりとは異なります。','dk-ref-meta');
+          rows.forEach(r=>resultLine(d,r,axis==='time'?'勝ち時計 '+timeText(r.winning_ticks)+' ／ 前半'+r.early_m+'m '+timeText(r.early_ticks):'レース上がり3F '+timeText(r.last3f_ticks)));
+        }
+      }else{
+        line(root,dateLabel(g.date)+' ｜ '+a.total+'競走中 '+a.compared+'競走を比較','dk-ref-meta');
+        if(axis==='time'&&count(a.records,a.total)&&count(a.record_ties,a.total-a.records)&&(a.records||a.record_ties))
+          line(root,'レコード '+a.records+'競走・レコードタイ '+a.record_ties+'競走（該当競走の速さ。馬場全体は別判定）');
+      }
+      if(a.compared){
+        const d=details(root,'比較結果と出典');
+        line(d,'速い '+a.faster+' ／ 標準 '+a.standard+' ／ かかる '+a.slower+'競走');
+        line(d,'同条件の近年基準と照合。ペース・能力差の影響は残ります。','dk-ref-meta');
+        link(d,sourceURL(g.source_url),'公式結果');
+      }
     }
     if(!found){line(root,label+'：比較データ未取得');link(root,officialFor(venue,'result'),'公式結果を確認');}
     const topic=axis==='time'?'時計':'上がり';
@@ -257,13 +330,29 @@
   }
   function position(root,surface,meeting,now,venue,previous){
     let found=false;
-    for(const [key,caption] of [['previous','前回開催'],['current','対象開催']]){
+    for(const [key,caption] of [['previous','参考開催'],['current','対象開催']]){
       const g=surface[key],p=g?.position;
-      if(!validDate(g?.date)||(key==='current'?g.date!==meeting.date:g.date>=meeting.date)||!validStamp(g.as_of,now)||jstDate(new Date(g.as_of))<g.date||!sourceURL(g.source_url)||!p||!count(p.races)||!count(p.known,p.races*3)||!count(p.front,p.known)||!count(p.middle,p.known)||!count(p.back,p.known)||p.front+p.middle+p.back!==p.known||!plain(p.rule,180))continue;
-      found=true;title(root,caption+'の4角位置取り');
-      line(root,dateLabel(g.date)+' ｜ '+p.races+'競走・確認 '+p.known+'頭','dk-ref-meta');
-      line(root,'前方 '+p.front+'頭 ／ 中団 '+p.middle+'頭 ／ 後方 '+p.back+'頭');
-      const d=details(root,'集計条件・出典');line(d,p.rule);line(d,'位置取りだけではTBを断定しません。','dk-ref-meta');link(d,sourceURL(g.source_url),'公式結果');
+      if(!groupValid(g,key,meeting,previous,now))continue;
+      const rows=validRaceRows(g,surface.kind,now);
+      if(g.race_rows!==undefined){
+        if(!rows)continue;
+        const f=positionFacts(rows);found=true;title(root,caption+'の4角位置取り');
+        groupMeta(root,g,rows);
+        line(root,'4角順位確認：'+f.races+'/'+rows.length+'競走','dk-ref-meta');
+        if(f.races){
+          line(root,'3着以内 '+f.known+'頭のうち、4角3番手以内 '+f.front+'頭 ／ 4角で後ろ半分 '+f.back+'頭');
+          line(root,'4角単独先頭馬の3着以内 '+f.leadersTop3+'/'+f.leaderRaces+'競走'+(f.nonfavRaces?'（4番人気以下 '+f.nonfavTop3+'/'+f.nonfavRaces+'競走）':''));
+          const d=details(root,'着順・4角通過順位・人気と公式結果');
+          rows.forEach(r=>resultLine(d,r,r.podium?r.podium.map(x=>x.finish+'着：4角'+x.corner+'番手（'+x.popularity+'人気）').join(' ／ '):'4角順位：未取得'));
+          line(d,'頭数の少ないレースでは3番手以内と後ろ半分が重なる場合があります。4角先頭は逃げ馬と同義ではありません。','dk-ref-meta');
+        }else line(root,'4角順位：未取得');
+        line(root,'位置取り・人気だけではTBを断定しません。','dk-ref-meta');
+      }else if(p&&count(p.races)&&count(p.known,p.races*3)&&count(p.front,p.known)&&count(p.middle,p.known)&&count(p.back,p.known)&&p.front+p.middle+p.back===p.known&&plain(p.rule,180)){
+        found=true;title(root,caption+'の4角位置取り');
+        line(root,dateLabel(g.date)+' ｜ '+p.races+'競走・確認 '+p.known+'頭','dk-ref-meta');
+        line(root,'前方 '+p.front+'頭 ／ 中団 '+p.middle+'頭 ／ 後方 '+p.back+'頭');
+        const d=details(root,'集計条件・出典');line(d,p.rule);line(d,'位置取りだけではTBを断定しません。','dk-ref-meta');link(d,sourceURL(g.source_url),'公式結果');
+      }
     }
     if(!found){line(root,'前後の傾向：位置取りデータ未取得');link(root,officialFor(venue,'result'),'公式結果を確認');}
     articleList(root,surface,'前後TB',meeting,previous,now);newsLink(root,venue,surface.kind,'前後TB',meeting,previous,now);
@@ -360,6 +449,6 @@
     priorKey=course.value;refreshFeed();
   }
   if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
-  if(typeof module!=='undefined')module.exports={jstDate,validFeed,selectMeeting,validSummary,sourceURL,priorObservation,observation,referenceDate,articleWindow,articleSearchURL,selectArticles};
+  if(typeof module!=='undefined')module.exports={jstDate,validFeed,selectMeeting,validSummary,sourceURL,priorObservation,observation,referenceDate,articleWindow,articleSearchURL,selectArticles,validRaceRows,positionFacts,groupValid,timeText};
 })();
 
