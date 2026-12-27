@@ -24,16 +24,16 @@ def group_key(r, strict=False):
     return key
 
 
-def normalized(rows):
+def normalized(rows, *, course_starts=COURSE_START):
     seen, result = set(), []
     audit = defaultdict(int)
     for raw in rows:
         r = dict(raw)
         c = r['course']
-        if c not in COURSE_START:
+        if c not in course_starts:
             raise ValueError('Unrecognized course')
         d = date.fromisoformat(r['date'])
-        if d < date.fromisoformat(COURSE_START[c]):
+        if d < date.fromisoformat(course_starts[c]):
             audit['before_course_start'] += 1
             continue
         if not source_ok(c, r['source_url']):
