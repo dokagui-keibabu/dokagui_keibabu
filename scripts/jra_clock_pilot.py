@@ -52,19 +52,19 @@ def restrictions(raw, title, cls):
     else: weight_type='数値規定・確認要' if re.search(r'\d{2}',weight) else '不明'
     return sex,weight_type
 
-def identify(block,h,selected):
+def identify(block,h,selected,*,targets=TARGETS):
     prefix=block[h.end()-h.start():]
     distance=DISTANCE.search(prefix[:100])
     # No 3200m/1600m length guessed from race name or grade.
     if not distance: return 'distance_unknown',None
     m=int(re.sub(r'[,\s]','',distance[1]))
     venue=VENUE[h['venue']]
-    if not any(v==venue and d==m and c in selected for (v,d,s),c in TARGETS.items()):
+    if not any(v==venue and d==m and c in selected for (v,d,s),c in targets.items()):
         return 'other',None
     sf=SURFACE.search(prefix[:500])
     if not sf: return 'surface_unknown',None
     surface=sf[1].removesuffix('・2周')
-    course=TARGETS.get((venue,m,surface))
+    course=targets.get((venue,m,surface))
     if course not in selected: return 'other',None
     title=prefix[:sf.start()]
     raw=re.split(r'本\s*賞|付加賞|賞\s*品',prefix[sf.end():],maxsplit=1)[0]
@@ -77,7 +77,7 @@ def identify(block,h,selected):
     sex,weight=restrictions(raw,title,cls)
     return 'target',(course,m,age[1],cls,raw,sex,weight)
 
-def parse_text(text, filename, url, *, as_of, selected):
+def parse_text(text, filename, url, *, as_of, selected, targets=TARGETS, course_starts=COURSE_START):
     text=unicodedata.normalize('NFKC',text)
     hs=list(HEADER_ALL.finditer(text))
     audit=dict(source_url=url,recognized_headers=len(hs),race_numbers=[],target_count=0,accepted=0,issues=[],targets={})
@@ -91,12 +91,12 @@ def parse_text(text, filename, url, *, as_of, selected):
         if filename!=f"{h['year']}-{h['meeting']}{venue}{h['meetday']}.pdf":
             audit['issues'].append(f'{rn}: file/header mismatch');continue
         block=text[h.start():hs[i+1].start() if i+1<len(hs) else len(text)]
-        state,info=identify(block,h,selected)
+        state,info=identify(block,h,selected,targets=targets)
         if state=='other':continue
         if state!='target':
             audit['issues'].append(f'{rn}: {state}');continue
         course,m,age,cls,raw,sex,weight=info
-        if not date.fromisoformat(COURSE_START[course])<=day<as_of:
+        if not date.fromisoformat(course_starts[course])<=day<as_of:
             audit['issues'].append(f'{rn}: outside period');continue
         audit['target_count']+=1; audit['targets'][str(rn)]=course
         rec=block.split('中央レコード',1)
