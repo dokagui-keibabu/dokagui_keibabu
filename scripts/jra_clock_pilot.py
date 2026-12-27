@@ -123,6 +123,13 @@ def parse_text(text, filename, url, *, as_of, selected):
         audit['accepted']+=1
     canceled = [int(n) for n in re.findall(r'競走の中止\s*第\s*(\d{1,2})\s*競走',text)
                 if int(n) not in audit['race_numbers'] and re.search(r'第\s*'+n+r'\s*競走を中止した',text)]
+    # Official summaries may explicitly cancel an entire suffix of a day's races.
+    # Require an unbroken set of completed headers before that suffix; a
+    # missing header earlier in the day remains an audit issue.
+    for first_text in re.findall(r'第\s*(\d{1,2})\s*競走以降の競走を中止した',text):
+        first=int(first_text)
+        if 1<=first<=12 and sorted(audit['race_numbers'])==list(range(1,first)):
+            canceled.extend(range(first,13))
     audit['canceled_races']=sorted(set(canceled))
     if sorted(audit['race_numbers']+audit['canceled_races'])!=list(range(1,13)):
         audit['issues'].append('day coverage: '+str(audit['race_numbers']))
