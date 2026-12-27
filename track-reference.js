@@ -70,7 +70,18 @@
   }
   function officialFor(venue,kind){return local.has(venue)?localResult:kind==='baba'?officialBaba:officialResult;}
   function observation(v,meeting,now){
-    return !!v&&!!meeting&&v.date===meeting.date&&validStamp(v.as_of,now)&&sourceURL(v.source_url)&&jstDate(new Date(v.as_of))>=v.date;
+    return !!v&&!!meeting&&v.date===meeting.date&&validStamp(v.as_of,now)&&sourceURL(v.source_url)&&jstDate(new Date(v.as_of))===v.date;
+  }
+  function priorObservation(v,meeting,now){
+    if(!meeting||!validDate(meeting.date))return false;
+    const prior=new Date(Date.parse(meeting.date)-86400000).toISOString().slice(0,10);
+    return observation(v,{date:prior},now);
+  }
+  function validMeasurement(info,kind){
+    if(!info)return false;
+    return kind==='going'?['良','稍重','重','不良'].includes(info.value):
+      kind==='cushion'?number(info.value,30)!==null&&info.value>0:
+      kind==='moisture'&&number(info.goal)!==null&&number(info.corner)!==null;
   }
   function articleList(root,surface,topic,meeting,previous,now){
     if(!meeting)return false;
@@ -88,19 +99,21 @@
     });return true;
   }
   function measurement(root,meeting,surface,kind,now,venue){
-    const info=surface[kind];
-    if(observation(info,meeting,now)){
-      if(kind==='going'&&['良','稍重','重','不良'].includes(info.value)){
-        title(root,'公式馬場状態：'+info.value);
-      }else if(kind==='cushion'&&number(info.value,30)!==null){
-        title(root,'クッション値：'+info.value.toFixed(1));
-      }else if(kind==='moisture'&&number(info.goal)!==null&&number(info.corner)!==null){
-        title(root,'含水率：G前 '+info.goal.toFixed(1)+'% ／ 4角 '+info.corner.toFixed(1)+'%');
-      }else {unavailable();return;}
-      line(root,dateLabel(info.date)+' ｜ '+timeLabel(info.as_of)+' '+(kind==='going'?'確認':'測定'),'dk-ref-meta');
-      link(root,sourceURL(info.source_url),'公式情報');
-    }else unavailable();
-    function unavailable(){line(root,({going:'馬場状態',cushion:'クッション値',moisture:'含水率'})[kind]+'：未取得');link(root,officialFor(venue,'baba'),'公式情報を確認');}
+    let info=surface[kind],prior=false;
+    if(!observation(info,meeting,now)||!validMeasurement(info,kind)){
+      info=surface.prior_measurements?.[kind];
+      if(kind==='going'||!priorObservation(info,meeting,now)||!validMeasurement(info,kind)){
+        line(root,({going:'馬場状態',cushion:'クッション値',moisture:'含水率'})[kind]+'：未取得');
+        link(root,officialFor(venue,'baba'),'公式情報を確認');return;
+      }
+      prior=true;
+    }
+    const label=kind==='going'?'公式馬場状態：'+info.value:
+      kind==='cushion'?'クッション値：'+info.value.toFixed(1):
+      '含水率：G前 '+info.goal.toFixed(1)+'% ／ 4角 '+info.corner.toFixed(1)+'%';
+    title(root,label+(prior?'（前日測定・参考）':''));
+    line(root,dateLabel(info.date)+' ｜ '+timeLabel(info.as_of)+' '+(kind==='going'?'確認時点':'測定'),'dk-ref-meta');
+    link(root,sourceURL(info.source_url),'公式情報');
   }
   function weather(root,meeting,now){
     const w=meeting?.weather;
@@ -245,9 +258,9 @@
         line(d,loadStatus==='loading'?'開催情報を確認中…':loadStatus==='error'?'開催情報の取得に失敗しました。':'開催情報：未取得');
         link(d,officialFor(venue,'result'),'開催・成績を確認');
       }
-      line(d,'参考情報は入力に自動反映しません。','dk-ref-meta');
+      line(d,'参考情報は入力に自動反映しません。馬場の公式値は確認時点の情報です。','dk-ref-meta');
       for(const k of ['going','cushion','moisture'])if(slots[k]&&!slots[k].hidden)measurement(slots[k],m,s,k,now,venue);
-      if(kind==='turf'&&observation(s.moisture,m,now)){const md=details(slots.going,'芝の含水率');measurement(md,m,s,'moisture',now,venue);}
+      if(kind==='turf'){const md=details(slots.going,'芝の含水率');measurement(md,m,s,'moisture',now,venue);}
       const wd=details(slots.going,'天候・降水量');
       if(typeof DKWeatherReference!=='undefined'){
         const token=++weatherToken;
@@ -286,5 +299,5 @@
     priorKey=course.value;refreshFeed();
   }
   if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
-  if(typeof module!=='undefined')module.exports={jstDate,validFeed,selectMeeting,validSummary,sourceURL};
+  if(typeof module!=='undefined')module.exports={jstDate,validFeed,selectMeeting,validSummary,sourceURL,priorObservation,observation};
 })();

@@ -121,3 +121,26 @@ test('live weather independent of schedule feed, avoids stale venue and never ch
   assert.match(x.val('going').text(),/開催未確認/);assert.match(x.val('going').text(),/日別降水量：未取得/);
   assert.equal(x.ids.get('going').value,'good');assert.equal(x.ids.get('tb').value,'flat');
 });
+
+test('measurement prior day displayed explicitly; past going never promoted',async()=>{
+  const f=example(),s=f.meetings[0].surfaces.turf;
+  delete s.cushion;
+  s.prior_measurements={
+    cushion:{date:prev,as_of:prev+'T09:00:00+09:00',source_url:jra,value:8.1},
+    moisture:{date:prev,as_of:prev+'T05:30:00+09:00',source_url:jra,goal:12.1,corner:12.2},
+    going:{date:prev,as_of:prev+'T10:00:00+09:00',source_url:jra,value:'重'}
+  };
+  delete s.going;
+  const x=await simulate(true,f);
+  assert.match(x.val('cushion').text(),/8.1（前日測定・参考）/);
+  assert.match(x.val('going').text(),/馬場状態：未取得/);
+  assert.match(x.val('going').text(),/12.1%/);
+  assert.doesNotMatch(x.val('going').text(),/公式馬場状態：重/);
+  s.prior_measurements.cushion.date='2026-12-25';
+  await x.refresh();
+  assert.match(x.val('cushion').text(),/未取得/);
+});
+test('an observation timestamp cannot be from another day',()=>{
+  assert.equal(helpers.observation({date:day,as_of:prev+'T10:00:00+09:00',source_url:jra},{date:day},at),false);
+  assert.equal(helpers.observation({date:prev,as_of:stamp,source_url:jra},{date:prev},at),false);
+});

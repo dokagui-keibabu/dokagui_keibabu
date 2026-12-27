@@ -42,3 +42,13 @@ node --test tests/pace-ratings.test.cjs
 - `courses.html`、`courses/*.html`、`courses.css`、`sitemap.xml` を一括生成します。`--check` は書き込まず、不一致・欠落・不要になったページを検出します。URL変更や削除が発生した場合は旧ページの扱いを別途確認します。
 - `tests/course_guides.py` は公開サブパスをローカルで再現し、全登録コースについてツールの選択肢、リンク、固定本文、スマホ・PC幅、JavaScript無効表示、GA4設定、canonical、サイトマップを検査します。外部出典の到達性やGA4の受信は対象外です。
 - マージ後に公開URLと [サイトマップ](https://dokagui-keibabu.github.io/dokagui_keibabu/sitemap.xml) の応答を確認し、Search Console でサイトマップ送信・クロール・インデックス状況を別途確認します。robots.txt はホスト直下の管理対象です。
+
+### JRA公式馬場情報（非公開候補の検証）
+
+公開サイトの外部読み込みに必要なCORS許可は確認できていないため、JRAに直接アクセスする自動取得・定期配信は設定しない。取得済みの公式ページ・測定断片と同日の確認時刻から、非公開の確認用JSONを生成する。
+
+`python -B scripts/jra_track_reference.py --manifest /private/manifest.json --output /private/baba.candidate.json`
+
+manifestは配列。各項目に `venue`（nakayama/hanshin/kyoto/tokyo/chukyo）、`date`（YYYY-MM-DD）、`captured_at`（タイムゾーン付き実取得時刻）、`source_url`（該当JRA公式馬場ページ）、`page`（保存HTMLの相対パス）を記載。任意で `cushion`、`moist`、`condition`、`condition_received_at` を記載する。HTMLはCP932、条件JSONはUTF-8またはCP932。実際の取得時刻を記録し、過去のデータを現在の値として表示しない。
+
+日付・開催場を照合し、当日測定のクッション値・含水率を優先する。前日測定しかない場合は参考と明記する。馬場状態には同日取得の公式条件データのみ使用し、測定時の馬場状態・前日値で補わない。地方競馬にはJRAのクッション値を転用しない。候補・取得済み原資料は公開リポジトリやPagesに置かない。公開用配信は利用条件・供給方法の確認と別途承認後に行う。既定の公開用JSONは未設定のまま。
