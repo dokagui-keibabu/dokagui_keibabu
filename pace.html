@@ -450,4 +450,4 @@ let ids=new Set(getAll().map(r=>r.id));let count=0;for(let r of arr){if(ids.has(
   count++;
 }$('saveStatus').textContent=`${count}件追加。同じIDの既存記録は保持。`+(persist()?'':' 端末保存不可。JSONを書き出してください。');renderRecords()}catch(err){$('saveStatus').textContent='読み込めません。検証記録のJSONまたはCSVを確認してください。'}finally{e.target.value=''}};
 initInputs();update();renderRecords();
-</script><script src="track-reference.js"></script></body></html>
+</script><script src="weather-reference.js"></script><script src="track-reference.js"></script></body></html>

@@ -116,6 +116,49 @@
     }
     line(root,'天候・降水量：未取得');link(root,weatherSource,'気象情報を確認');
   }
+  function showWeather(root,r){
+    if(!r){line(root,'天候・降水量：未取得');link(root,weatherSource,'気象庁');return;}
+    const f=r.forecast;
+    const summary=root.querySelector('summary');
+    if(summary)summary.textContent='天候・降水量'+(f?.summary?'｜'+f.summary:'')+(r.latest?.h24!=null?'・直近24h '+r.latest.h24+'mm':'');
+    const body=node('div');
+    if(f){
+      title(body,dateLabel(r.target)+(r.verified?'の予報':'の予報（開催未確認）')+'：'+(f.summary||'天気未確認'));
+      line(body,'気象庁・'+f.area+' ｜ '+timeLabel(f.issued)+' 発表','dk-ref-meta');
+      if(f.periods.length)line(body,'降水確率：'+f.periods.map(p=>p.start+'〜'+p.end+'時 '+p.pop+'%').join(' ／ '));
+      else line(body,'レース時間帯の降水確率：未取得');
+      line(body,'予報降水量（mm）：未取得。降水確率は雨量ではありません。','dk-ref-meta');
+    }else {
+      line(body,dateLabel(r.target)+'の予報：未取得'+(r.verified?'':'（開催未確認）'));
+    }
+    if(r.priorForecast){
+      const p=r.priorForecast;
+      line(body,dateLabel(p.target)+'（対象前日）の予報：'+(p.summary||'天気未確認'));
+      if(p.periods.length)line(body,'降水確率：'+p.periods.map(x=>x.start+'〜'+x.end+'時 '+x.pop+'%').join(' ／ '));
+    }
+    link(body,r.forecastURL,'気象庁 天気予報');
+    const od=details(body,'実測降水量｜'+r.station+'観測点');
+    if(r.latest&&(r.latest.h1!==null||r.latest.h24!==null)){
+      line(od,'直近1時間 '+(r.latest.h1===null?'未取得':r.latest.h1+' mm')+' ／ 24時間 '+(r.latest.h24===null?'未取得':r.latest.h24+' mm'));
+      line(od,timeLabel(r.latest.asOf)+' 観測','dk-ref-meta');
+    }
+    link(od,r.amedasURL,'気象庁 アメダス');
+    if(r.observed.length){
+      const known=r.observed.filter(x=>x.mm!==null);
+      const total=known.reduce((a,x)=>a+x.mm,0);
+      const range=dateLabel(r.observed[0].date)+'〜'+dateLabel(r.observed.at(-1).date);
+      title(od,r.confirmed?'参考開催日からの実測（対象開催前まで）':'直近7日間の実測（前回開催日未確認）');
+      line(od,range+' ｜ '+known.length+'/'+r.observed.length+'日確認','dk-ref-meta');
+      if(known.length)line(od,(known.length===r.observed.length?'合計':'確認できた日の合計')+' '+total.toFixed(1)+' mm');
+      else line(od,'日別降水量：未取得');
+      if(r.truncated)line(od,'表示は直近31日間まで。','dk-ref-meta');
+      r.observed.forEach(x=>line(od,dateLabel(x.date)+'：'+(x.mm===null?'未取得':x.mm.toFixed(1)+' mm')));
+      r.sourceURLs.forEach((url,i)=>{if(i)od.append(document.createTextNode(' ／ '));link(od,url,'気象庁 日別観測'+(r.sourceURLs.length>1?' '+(i+1):''));});
+    }
+    line(body,'近隣観測点の雨量です。競馬場そのものの測定値ではありません。','dk-ref-meta');
+    line(body,timeLabel(r.retrieved)+' 取得','dk-ref-meta');
+    root.append(body);
+  }
   function validSummary(x,max){
     return x&&count(x.total,max)&&count(x.compared,x.total)&&count(x.faster,x.compared)&&count(x.standard,x.compared)&&count(x.slower,x.compared)&&x.faster+x.standard+x.slower===x.compared&&['速い','標準','かかる','判定保留'].includes(x.verdict)&&(x.compared>0||x.verdict==='判定保留');
   }
@@ -170,7 +213,7 @@
       time:slot(isPace?anchor('clock','label'):anchor('tag-clock-none','.tagrow'),'time',!isPace),
       last3f:slot(isPace?anchor('finish','label'):anchor('tag-finish-none','.tagrow'),'last3f',!isPace)
     };
-    let meetings=[],loadStatus='loading',chosen=null,currentVenue=null,priorKey='',request=0,lastFetch=0;
+    let meetings=[],loadStatus='loading',chosen=null,currentVenue=null,priorKey='',request=0,lastFetch=0,weatherToken=0;
     function paint(){
       const now=new Date(),today=jstDate(now),key=course.value,venue=key.replace(/\d+$/,'');
       const valid=Object.hasOwn(venues,venue)&&typeof RaceContext!=='undefined'&&Object.hasOwn(RaceContext.courses,key);
@@ -205,8 +248,19 @@
       line(d,'参考情報は入力に自動反映しません。','dk-ref-meta');
       for(const k of ['going','cushion','moisture'])if(slots[k]&&!slots[k].hidden)measurement(slots[k],m,s,k,now,venue);
       if(kind==='turf'&&observation(s.moisture,m,now)){const md=details(slots.going,'芝の含水率');measurement(md,m,s,'moisture',now,venue);}
-      const wd=details(slots.going,'天候・降水量');weather(wd,m,now);
-      if(m&&m.weather&&plain(m.weather.forecast?.summary,100)&&m.weather.forecast?.date===m.date&&validStamp(m.weather.as_of,now)&&sourceURL(m.weather.source_url))wd.open=true;
+      const wd=details(slots.going,'天候・降水量');
+      if(typeof DKWeatherReference!=='undefined'){
+        const token=++weatherToken;
+        const previous=validDate(s.previous?.date)&&s.previous.date<m?.date?s.previous.date:null;
+        const loading=node('p','気象庁の情報を取得中…','dk-ref-meta');wd.append(loading);
+        DKWeatherReference.load({venue,target:m?.date,previous},now).then(result=>{
+          if(token!==weatherToken||!wd.isConnected)return;
+          loading.remove();showWeather(wd,result);
+        }).catch(()=>{
+          if(token!==weatherToken||!wd.isConnected)return;
+          loading.remove();showWeather(wd,null);
+        });
+      }else weather(wd,m,now);
       tb(slots.tb,s,m,now,venue);position(slots.position,s,m,now,venue);
       clock(slots.time,s,'time',m,now,venue);clock(slots.last3f,s,'last3f',m,now,venue);
     }

@@ -51,18 +51,21 @@ class N {
   after(n){const p=this.parent; if(!p)throw Error('no parent');n.parent=p;p.children.splice(p.children.indexOf(this)+1,0,n);}
   replaceChildren(...xs){this.children=[];this.textContent='';this.append(...xs);}
   closest(){return this.parent;}
+  querySelector(tag){return this.all().find(n=>n.tag===tag)||null;}
+  get isConnected(){return true;}
+  remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);}
   addEventListener(k,fn){this.events[k]=fn;}
   text(){return this.textContent+this.children.map(n=>n.text()).join(' ');}
   all(){return [this,...this.children.flatMap(n=>n.all())];}
 }
-async function simulate(pace,feed){
+async function simulate(pace,feed,provider){
   const root=new N(),ids=new Map(),listeners={};
   const names=pace?['courseChoice','going','cushion','dirtInputs','tb','bias','clock','finish']:['course','going','cushion','dirt-observation','tb','tag-position-none','tag-clock-none','tag-finish-none'];
   for(const id of names){const parent=new N('label'),x=new N('input');root.append(parent);parent.append(x);ids.set(id,x);}
   const course=ids.get(pace?'courseChoice':'course');course.value='nakayama2000';ids.get('going').value='good';ids.get('tb').value='flat';
   const doc={getElementById:k=>ids.get(k)||null,createElement:t=>new N(t),createTextNode:t=>new N('#text',t),addEventListener:(k,fn)=>listeners[k]=fn};
   class FixedDate extends Date{constructor(...args){super(...(args.length?args:[at.getTime()]));}static now(){return at.getTime();}}
-  let data=feed;const ctx=vm.createContext({document:doc,Date:FixedDate,Intl,URL,console,RaceContext:{courses:{nakayama2000:[],nakayama1200:[],hanshin1600:[]},isDirt:k=>k==='nakayama1200'},fetch:async()=>data instanceof Error?Promise.reject(data):{ok:true,json:async()=>data},setInterval:()=>{},queueMicrotask});
+  let data=feed;const ctx=vm.createContext({document:doc,Date:FixedDate,Intl,URL,console,RaceContext:{courses:{nakayama2000:[],nakayama1200:[],hanshin1600:[]},isDirt:k=>k==='nakayama1200'},fetch:async()=>data instanceof Error?Promise.reject(data):{ok:true,json:async()=>data},setInterval:()=>{},queueMicrotask,DKWeatherReference:provider});
   vm.runInContext(source,ctx);listeners.DOMContentLoaded();
   await new Promise(r=>setImmediate(r));
   const val=k=>root.all().find(n=>n.dataset.trackReference===k);
@@ -101,4 +104,20 @@ test('public feed contains no data by default',()=>{
     assert.equal((html.match(/src="track-reference.js"/g)||[]).length,1);
     assert.equal((html.match(/href="track-reference.css"/g)||[]).length,1);
   }
+});
+
+test('live weather independent of schedule feed, avoids stale venue and never changes inputs',async()=>{
+  const pending=[];
+  const provider={load:({venue})=>new Promise(resolve=>pending.push({venue,resolve}))};
+  const x=await simulate(true,{schema:1,status:'unconfigured',meetings:[]},provider);
+  x.change('hanshin1600');
+  const make=(area)=>({target:day,verified:false,station:area,forecast:{summary:'晴れ',area,issued:stamp,periods:[{start:6,end:12,pop:0}]},forecastURL:'https://www.jma.go.jp/',latest:null,observed:[{date:prev,mm:null}],confirmed:false,sourceURLs:[],amedasURL:'https://www.jma.go.jp/',retrieved:stamp});
+  pending.filter(p=>p.venue==='hanshin').forEach(p=>p.resolve(make('兵庫南部')));
+  await new Promise(r=>setImmediate(r));
+  pending.filter(p=>p.venue==='nakayama').forEach(p=>p.resolve(make('千葉北西部')));
+  await new Promise(r=>setImmediate(r));
+  assert.match(x.val('going').text(),/兵庫南部/);
+  assert.doesNotMatch(x.val('going').text(),/千葉北西部/);
+  assert.match(x.val('going').text(),/開催未確認/);assert.match(x.val('going').text(),/日別降水量：未取得/);
+  assert.equal(x.ids.get('going').value,'good');assert.equal(x.ids.get('tb').value,'flat');
 });
