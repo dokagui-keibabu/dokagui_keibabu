@@ -37,6 +37,14 @@ def check_text(text, context, *, navigation=False):
     if context == HOPEFUL:
         for citation in HOPEFUL_CITATIONS:
             text = text.replace(citation, '', 1)
+    # Only these literal host entries in the isolated input-aid allowlist.
+    # Do not exempt article text, URLs, research, or copied output.
+    if context == 'track-reference.js':
+        text = re.sub(
+            r"(?m)^  const articleHosts = new Set\(\[.*?\]\);$",
+            lambda m: m[0].replace("'news.netkeiba.com',", '').replace("'news.sp.netkeiba.com',", ''),
+            text,
+        )
     match = BLOCKED.search(text)
     assert not match, (context, match.group())
     for url in re.findall(r"""https?://[^\s'"<>]+""", text):
@@ -82,6 +90,13 @@ def check_policy():
     check_text('約192m 前走4角2〜3番手の8勝 勝ち馬8頭全てが前走4角5番手以内 '
                '17.1%対7.9% https://www.jra.go.jp/', 'official')
     check_text(CLUB_NOTE, 'navigation', navigation=True)
+    check_text("  const articleHosts = new Set(['news.netkeiba.com','news.sp.netkeiba.com',]);", 'track-reference.js')
+    try:
+        check_text("const citation='https://news.netkeiba.com/example';", 'track-reference.js')
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError('third-party citation outside the input-aid host allowlist')
     for citation in HOPEFUL_CITATIONS:
         check_text(citation, HOPEFUL)
         for context, sample in [('copy', citation), ('report-arima-kinen.html', citation),

@@ -4,6 +4,7 @@
   'use strict';
   const venues = {nakayama:'中山',hanshin:'阪神',kyoto:'京都',tokyo:'東京',chukyo:'中京',urawa:'浦和',sonoda:'園田',nagoya:'名古屋'};
   const local = new Set(['urawa','sonoda','nagoya']);
+  const narCodes = {urawa:'18',sonoda:'27',nagoya:'24'};
   const officialResult = 'https://www.jra.go.jp/datafile/seiseki/';
   const officialBaba = 'https://www.jra.go.jp/keiba/baba/';
   const localResult = 'https://www.keiba.go.jp/';
@@ -70,7 +71,7 @@
     const dates=meetings.filter(x=>x.venue===meeting.venue&&recentPrevious(x.date,meeting.date)&&x.date<=jstDate(now)&&sourceURL(x.schedule_source)).map(x=>x.date);
     if(recentPrevious(prev?.date,meeting.date)&&validStamp(prev.as_of,now)&&jstDate(new Date(prev.as_of))>=prev.date&&sourceURL(prev.source_url))dates.push(prev.date);
     const weekday=new Date(meeting.date+'T12:00:00Z').getUTCDay();
-    const expected=weekday===6?shiftDate(meeting.date,-6):weekday===0?shiftDate(meeting.date,-1):null;
+    const expected=local.has(meeting.venue)?null:weekday===6?shiftDate(meeting.date,-6):weekday===0?shiftDate(meeting.date,-1):null;
     return expected?(dates.includes(expected)?expected:null):dates.sort().at(-1)||null;
   }
   function articleWindow(meeting,previous,now){
@@ -242,22 +243,41 @@
     return !!meeting&&validDate(g?.date)&&(key==='current'?g.date===meeting.date:g.date===previous)&&
       validStamp(g.as_of,now)&&jstDate(new Date(g.as_of))>=g.date&&sourceURL(g.source_url);
   }
-  function validRaceRows(g,surface,now){
-    if(!Array.isArray(g?.race_rows)||g.race_rows.length>12)return null;
+  function narResultURL(url,venue,day,raceNo=null){
+    if(!url||!Object.hasOwn(narCodes,venue)||!validDate(day)||url.hostname!=='www.keiba.go.jp'||url.hash||
+       url.pathname!=='/KeibaWeb/TodayRaceInfo/'+(raceNo===null?'RaceList':'RaceMarkTable'))return false;
+    const q=url.searchParams,keys=[...q.keys()].sort().join(',');
+    return keys===(raceNo===null?'k_babaCode,k_raceDate':'k_babaCode,k_raceDate,k_raceNo')&&
+      q.get('k_babaCode')===narCodes[venue]&&q.get('k_raceDate')===day.replaceAll('-','/')&&
+      (raceNo===null||q.get('k_raceNo')===String(raceNo));
+  }
+  function validRaceRows(g,surface,now,venue){
+    const isLocal=local.has(venue),max=isLocal?15:12;
+    if(!Array.isArray(g?.race_rows)||g.race_rows.length>max)return null;
     const c=g.coverage,seen=new Set();
-    if(!c||c.expected!==12||!count(c.confirmed)||!count(c.excluded)||!count(c.unknown)||c.confirmed+c.excluded+c.unknown!==12||g.race_rows.length>c.confirmed)return null;
+    if(!c||!count(c.expected,max)||c.expected<1||(!isLocal&&c.expected!==12)||
+       !count(c.confirmed,max)||!count(c.excluded,max)||!count(c.unknown,max)||
+       c.confirmed+c.excluded+c.unknown!==c.expected||g.race_rows.length>c.confirmed)return null;
+    if(isLocal){
+      const u=sourceURL(g.source_url);
+      if(surface!=='dirt'||c.excluded!==0||g.race_rows.length!==c.confirmed||!u||!narResultURL(new URL(u),venue,g.date))return null;
+    }
     for(const r of g.race_rows){
-      const jraURL=sourceURL(r?.source_url);
-      const url=jraURL?new URL(jraURL):null;
+      const officialURL=sourceURL(r?.source_url);
+      const url=officialURL?new URL(officialURL):null;
       const raceCode=url?.searchParams.get('CNAME');
-      if(!r||!count(r.race_no)||r.race_no<1||seen.has(r.race_no)||!url||url.hostname!=='www.jra.go.jp'||url.pathname!=='/JRADB/accessS.html'||[...url.searchParams.keys()].length!==1||url.hash||!raceCode||!/^pw01sde\d+\/[a-fA-F0-9]{2}$/.test(raceCode)||
-         !raceCode.split('/')[0].endsWith(String(r.race_no).padStart(2,'0')+g.date.replaceAll('-',''))||
-         !Number.isInteger(r.distance)||r.distance<800||r.distance>5000||!plain(r.track,30)||!r.track.startsWith(surface==='turf'?'芝・':'ダート・')||
-         !['良','稍重','重','不良'].includes(r.going)||!plain(r.age_group,30)||!plain(r.race_class,30)||
+      if(!r||!count(r.race_no,c.expected)||r.race_no<1||seen.has(r.race_no)||!url)return null;
+      if(isLocal){
+        if(!narResultURL(url,venue,g.date,r.race_no)||r.track!=='ダート・'+(venue==='urawa'?'左':'右'))return null;
+      }else if(url.hostname!=='www.jra.go.jp'||url.pathname!=='/JRADB/accessS.html'||[...url.searchParams.keys()].length!==1||url.hash||!raceCode||!/^pw01sde\d+\/[a-fA-F0-9]{2}$/.test(raceCode)||
+         !raceCode.split('/')[0].endsWith(String(r.race_no).padStart(2,'0')+g.date.replaceAll('-','')))return null;
+      const hasClosing=Number.isInteger(r.last3f_ticks)&&r.last3f_ticks>=250&&r.last3f_ticks<=650&&r.last3f_ticks<r.winning_ticks;
+      const hasEarly=Number.isInteger(r.early_m)&&r.early_m>0&&r.early_m<=r.distance/2&&Number.isInteger(r.early_ticks)&&r.early_ticks>0&&r.early_ticks<r.winning_ticks;
+      if(!Number.isInteger(r.distance)||r.distance<800||r.distance>5000||!plain(r.track,30)||!r.track.startsWith(surface==='turf'?'芝・':'ダート・')||
+         !['良','稍重','重','不良'].includes(r.going)||!plain(r.age_group,30)||!plain(r.race_class,isLocal?120:30)||
          !validStamp(r.start_at,now)||Date.parse(r.start_at)>Date.parse(g.as_of)||jstDate(new Date(r.start_at))!==g.date||
          !Number.isInteger(r.winning_ticks)||r.winning_ticks<r.distance/25*10||r.winning_ticks>r.distance/8*10||
-         !Number.isInteger(r.last3f_ticks)||r.last3f_ticks<250||r.last3f_ticks>650||r.last3f_ticks>=r.winning_ticks||
-         !Number.isInteger(r.early_m)||r.early_m<=0||r.early_m>r.distance/2||!Number.isInteger(r.early_ticks)||r.early_ticks<=0||r.early_ticks>=r.winning_ticks||
+         !(hasClosing||(isLocal&&r.last3f_ticks===null))||!(hasEarly||(isLocal&&r.early_m===null&&r.early_ticks===null))||
          !['record','tie','not_marked'].includes(r.record_status))return null;
       if(r.field_size===null){
         if(r.podium!==null||r.leaders!==null)return null;
@@ -282,7 +302,7 @@
   }
   function timeText(ticks){const m=Math.floor(ticks/600),s=((ticks%600)/10).toFixed(1);return m?m+':'+s.padStart(4,'0'):s+'秒';}
   function groupMeta(root,g,rows){
-    line(root,dateLabel(g.date)+' ｜ '+rows.length+'競走確認・全体 '+g.coverage.confirmed+'/12競走'+(g.coverage.excluded?'（対象外 '+g.coverage.excluded+'）':'')+(g.coverage.unknown?'・未取得 '+g.coverage.unknown:'')+' ｜ '+timeLabel(g.as_of)+' 確認','dk-ref-meta');
+    line(root,dateLabel(g.date)+' ｜ '+rows.length+'競走確認・全体 '+g.coverage.confirmed+'/'+g.coverage.expected+'競走'+(g.coverage.excluded?'（対象外 '+g.coverage.excluded+'）':'')+(g.coverage.unknown?'・未取得 '+g.coverage.unknown:'')+' ｜ '+timeLabel(g.as_of)+' 確認','dk-ref-meta');
   }
   function resultLine(root,r,body){
     const p=node('div',null,'dk-ref-article');
@@ -295,8 +315,8 @@
     let found=false;
     for(const [key,caption] of [['previous','参考開催'],['current','対象開催']]){
       const g=surface[key],a=g?.[axis];
-      if(!groupValid(g,key,meeting,previous,now)||!validSummary(a,12))continue;
-      const rows=validRaceRows(g,surface.kind,now);
+      if(!groupValid(g,key,meeting,previous,now)||!validSummary(a,local.has(venue)?15:12))continue;
+      const rows=validRaceRows(g,surface.kind,now,venue);
       if(g.race_rows!==undefined&&(!rows||rows.length!==a.total))continue;
       found=true;title(root,caption+' '+label+'：'+a.verdict);
       if(rows){
@@ -310,7 +330,8 @@
         if(rows.length){
           const d=details(root,label+'の実測値・公式結果 '+rows.length+'競走');
           if(axis==='last3f')line(d,'レース全体のラップ上がり。勝ち馬個別の上がりとは異なります。','dk-ref-meta');
-          rows.forEach(r=>resultLine(d,r,axis==='time'?'勝ち時計 '+timeText(r.winning_ticks)+' ／ 前半'+r.early_m+'m '+timeText(r.early_ticks):'レース上がり3F '+timeText(r.last3f_ticks)));
+          if(local.has(venue)&&axis==='time')line(d,'地方競馬は区間ラップが掲載されない場合があります。レコードは公式結果の明示がある場合のみ表示します。','dk-ref-meta');
+          rows.forEach(r=>resultLine(d,r,axis==='time'?'勝ち時計 '+timeText(r.winning_ticks)+(r.early_m===null?' ／ 前半時計：未掲載・未取得':' ／ 前半'+r.early_m+'m '+timeText(r.early_ticks)):'レース上がり3F '+(r.last3f_ticks===null?'未掲載・未取得':timeText(r.last3f_ticks))));
         }
       }else{
         line(root,dateLabel(g.date)+' ｜ '+a.total+'競走中 '+a.compared+'競走を比較','dk-ref-meta');
@@ -333,7 +354,7 @@
     for(const [key,caption] of [['previous','参考開催'],['current','対象開催']]){
       const g=surface[key],p=g?.position;
       if(!groupValid(g,key,meeting,previous,now))continue;
-      const rows=validRaceRows(g,surface.kind,now);
+      const rows=validRaceRows(g,surface.kind,now,venue);
       if(g.race_rows!==undefined){
         if(!rows)continue;
         const f=positionFacts(rows);found=true;title(root,caption+'の4角位置取り');
@@ -402,7 +423,7 @@
             button.onclick=()=>{chosen=x.date;paint();};options.append(button,document.createTextNode(' '));
           });
         }
-        if(refDate)line(d,'参考開催日：'+dateLabel(refDate),'dk-ref-meta');
+        if(refDate)line(d,'参考開催日：'+dateLabel(refDate)+(local.has(venue)?'（同場の直近開催・7日以内）':''),'dk-ref-meta');
         else line(d,'参考開催日：未確認','dk-ref-meta');
       }else{
         line(d,loadStatus==='loading'?'開催情報を確認中…':loadStatus==='error'?'開催情報の取得に失敗しました。':'開催情報：未取得');

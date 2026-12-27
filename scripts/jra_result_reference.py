@@ -299,6 +299,7 @@ def add_results(base,entries,folder,now):
     # Attach only the verified target reference meeting, never an earlier
     # unrelated date on weekends. Existing article and weather objects survive.
     for (key,day),m in meetings.items():
+        if key not in VENUES.values():continue
         prior=expected_previous(day)
         if prior is None:
             prior=max((d for k,d in meetings if k==key and day-timedelta(days=7)<=d<day),default=None)

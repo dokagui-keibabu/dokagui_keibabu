@@ -68,3 +68,17 @@ manifestは配列。各項目に `venue`（nakayama/hanshin/kyoto/tokyo/chukyo�
 - 日曜は前日の土曜、土曜は前週日曜の同場結果を参照する。該当しなければ未確認とし、より古い開催や別場で穴埋めしない。対象開催と参考開催を合算しない。基準時計が整備されるまでは時計・上がりの総合判定は保留し、実測値と記事を示す。公式のレコード・レコードタイ表示は該当競走についてのみ掲示する。
 - 非公開確認用の生成: `python -B scripts/jra_result_reference.py --manifest /private/results_manifest.json --base /private/base.candidate.json --output /private/results.candidate.json`（lxmlが必要、baseは任意）。manifestは配列で `venue`（nakayama/hanshin/kyoto/tokyo/chukyo）、`date`、`html`（全レース結果HTML）、`menu`（開催別メニューHTML）、`captured_at`（実際に保存・確認したタイムゾーン付き日時）を指定。確認時点より未来の発走レース、公式結果URL未確認の競走は採用しない。地方競馬は公式リンクのみで、別途NARの成績形式を検証する。
 - 実際の取得済みHTML・数値入り候補は公開リポジトリに入れない。自動取得・自動配信の設定は別途承認および利用条件確認の後。公開配信JSONは既定の未設定状態を維持する。
+
+### 地方競馬のレース結果（入力補助・非公開候補作成）
+
+浦和・園田・名古屋のNAR公式「当日メニュー」と各「レース成績表」を保存して、`scripts/nar_result_reference.py` で入力補助フィード候補へ変換する。対象開催と公式URL・発走予定時刻・馬場・距離・確定結果（払戻欄で確認）を照合し、レース番号・勝ち時計・レース上がり・位置取りを記録する。地方は開催曜日が固定されないため、同場の直近7日以内の確認済み開催を参考にする。中央の土日ルールは変更しない。
+
+- manifest は `venue`（urawa / sonoda / nagoya）、`date`（ISO日付）、`menu`（保存HTML）、`menu_url`（公式当日メニューURL）、`captured_at`（タイムゾーン付き実取得時刻）、`races`（競走番号文字列をキーとした保存結果HTMLのパス）を持つ配列。ファイルパスはmanifestのディレクトリからの相対パス。開催の母数は当日メニューの競走数。
+- 上がりはレース全体の3F。個別馬の上がりに置換しない。NARでハロンタイムが未掲載の場合、前半時計は未取得とする。4角の同順位表記はそのまま扱い、複数頭が1番手の場合は単独先頭集計から外す。競走中止・欠損などで全馬の位置取りを確定できない場合、その競走は位置取り集計から除外し時計は保持する。
+- レコード・タイは結果ページで明示された場合のみ表示。数値の大小だけから推測しない。結果の名前は公式成績表の競走名を表示する（メニューは名称を省略することがある）。データ取得はオフライン変換で、自動取得・自動更新・自動公開の設定は含まない。
+
+```sh
+python -B scripts/nar_result_reference.py --manifest /private/nar-manifest.json --base /private/current.candidate.json --output /private/merged.candidate.json
+```
+
+新しい候補だけをサイト外に出力する。未取得の競走は0や推定値で埋めない。入力・TB判定・研究値・保存形式には反映しない。中央・記事・天候データは保持する。本番フィードへの反映は別途承認が必要。

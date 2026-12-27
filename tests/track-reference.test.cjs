@@ -65,7 +65,7 @@ async function simulate(pace,feed,provider){
   const course=ids.get(pace?'courseChoice':'course');course.value='nakayama2000';ids.get('going').value='good';ids.get('tb').value='flat';
   const doc={getElementById:k=>ids.get(k)||null,createElement:t=>new N(t),createTextNode:t=>new N('#text',t),addEventListener:(k,fn)=>listeners[k]=fn};
   class FixedDate extends Date{constructor(...args){super(...(args.length?args:[at.getTime()]));}static now(){return at.getTime();}}
-  let data=feed;const ctx=vm.createContext({document:doc,Date:FixedDate,Intl,URL,console,RaceContext:{courses:{nakayama2000:[],nakayama1200:[],hanshin1600:[]},isDirt:k=>k==='nakayama1200'},fetch:async()=>data instanceof Error?Promise.reject(data):{ok:true,json:async()=>data},setInterval:()=>{},queueMicrotask,DKWeatherReference:provider});
+  let data=feed;const ctx=vm.createContext({document:doc,Date:FixedDate,Intl,URL,console,RaceContext:{courses:{nakayama2000:[],nakayama1200:[],hanshin1600:[],sonoda1400:[],urawa2000:[],nagoya2000:[]},isDirt:k=>['nakayama1200','sonoda1400','urawa2000','nagoya2000'].includes(k)},fetch:async()=>data instanceof Error?Promise.reject(data):{ok:true,json:async()=>data},setInterval:()=>{},queueMicrotask,DKWeatherReference:provider});
   vm.runInContext(source,ctx);listeners.DOMContentLoaded();
   await new Promise(r=>setImmediate(r));
   const val=k=>root.all().find(n=>n.dataset.trackReference===k);
@@ -256,4 +256,52 @@ test('incomplete position info leaves raw clock display intact; tied leaders exc
   assert.equal(helpers.positionFacts([r]).races,0);
   const two={...rawResult(),leaders:[{finish:1,popularity:5},{finish:6,popularity:1}]};
   assert.equal(helpers.positionFacts([two]).leaderRaces,0);
+});
+
+function narURL(v,d,n){
+  const code={urawa:18,sonoda:27,nagoya:24}[v];
+  const u=new URL('https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/'+(n?'RaceMarkTable':'RaceList'));
+  u.searchParams.set('k_babaCode',code);u.searchParams.set('k_raceDate',d.replaceAll('-','/'));if(n)u.searchParams.set('k_raceNo',n);
+  return u.href;
+}
+function localGroup(v='nagoya',d=prev){
+  const r={...rawResult(1,d,'dirt'),track:'ダート・'+(v==='urawa'?'左':'右'),early_m:null,early_ticks:null,source_url:narURL(v,d,1)};
+  return {...rawGroup([r],d),source_url:narURL(v,d),coverage:{expected:11,confirmed:1,excluded:0,unknown:10}};
+}
+test('NAR uses actual meeting number, exact source identity and nullable timing',()=>{
+  for(const v of ['nagoya','sonoda','urawa']){
+    const g=localGroup(v);
+    assert.equal(helpers.validRaceRows(g,'dirt',at,v).length,1);
+    assert.equal(helpers.validRaceRows(g,'turf',at,v),null);
+    assert.equal(helpers.validRaceRows(g,'dirt',at,'nakayama'),null);
+    assert.equal(helpers.validRaceRows(g,'dirt',at,v==='nagoya'?'sonoda':'nagoya'),null);
+    const r=g.race_rows[0];
+    for(const x of [{source_url:narURL(v,'2026-12-25',1)},{source_url:narURL(v,prev,2)},{early_ticks:200},{last3f_ticks:0},{source_url:r.source_url+'&k_raceNo=1'}])
+      assert.equal(helpers.validRaceRows({...g,race_rows:[{...r,...x}]},'dirt',at,v),null);
+    assert.equal(helpers.validRaceRows({...g,race_rows:[{...r,last3f_ticks:null}]},'dirt',at,v).length,1);
+    assert.equal(helpers.validRaceRows({...g,coverage:{...g.coverage,expected:12}},'dirt',at,v),null);
+  }
+});
+test('NAR weekend reference is same venue latest within seven days, not JRA Sunday rule',()=>{
+  const target={venue:'sonoda',date:prev,schedule_source:narURL('sonoda',prev)};
+  const fri={...target,date:'2026-12-25',schedule_source:narURL('sonoda','2026-12-25')};
+  const sun={...target,date:'2026-12-20',schedule_source:narURL('sonoda','2026-12-20')};
+  assert.equal(helpers.referenceDate([target,fri,sun],target,{},at),'2026-12-25');
+  assert.equal(helpers.referenceDate([target,{...fri,venue:'urawa'}],target,{},at),null);
+  assert.equal(helpers.referenceDate([target,{...sun,date:'2026-12-18'}],target,{},at),null);
+});
+test('both tools show NAR actual race data with missing laps and no fabricated values',async()=>{
+  for(const pace of [true,false]){
+    const current=localGroup('nagoya',day),previous=localGroup('nagoya',prev);
+    const f={...yes,meetings:[{venue:'nagoya',date:day,schedule_source:narURL('nagoya',day),surfaces:{dirt:{current,previous}}}]};
+    const x=await simulate(pace,f);x.change('nagoya2000');
+    assert.match(x.val('date').text(),/同場の直近開催・7日以内/);
+    assert.match(x.val('time').text(),/1\/11競走/);
+    assert.match(x.val('time').text(),/1:12.0/);
+    assert.match(x.val('time').text(),/前半時計：未掲載・未取得/);
+    assert.match(x.val('last3f').text(),/36.0秒/);assert.match(x.val('position').text(),/4角3番手以内 1頭/);
+    assert.ok(x.val('time').all().some(n=>n.href===current.race_rows[0].source_url));
+    assert.equal(x.ids.get('going').value,'good');assert.equal(x.ids.get('tb').value,'flat');
+    x.change('sonoda1400');assert.doesNotMatch(x.val('time').text(),/1:12.0/);
+  }
 });
