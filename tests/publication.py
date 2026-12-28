@@ -8,7 +8,7 @@ from course_guides import BASE, ROOT, errors, shutil, sync_playwright, tab
 # Only the publishers of the official material. Do not allow arbitrary subdomains.
 OFFICIAL = {
     'jra.jp', 'www.jra.go.jp', 'app.jra.jp', 'www.keiba.go.jp',
-    'www.sonoda-himeji.jp', 'www.nagoyakeiba.com', 'www.urawa-keiba.jp',
+    'www.tokyocitykeiba.com', 'sp.keiba.go.jp', 'www.sonoda-himeji.jp', 'www.nagoyakeiba.com', 'www.urawa-keiba.jp',
 }
 # Only club-owned destinations may be used for social navigation.
 # Judge the provenance of results in editorial review, never by matching a number.
@@ -158,7 +158,7 @@ def check_tools(browser):
     assert page.locator('.race-report-link').evaluate('a => a.href') == BASE + HOPEFUL
     # Match the report and the index to the same summary used by STEP 00 and copy.
     summaries = {'hopeful': conclusion}
-    for race in ('jc', 'cc', 'asahi', 'hjf', 'hyogoGT'):
+    for race in ('jc', 'cc', 'asahi', 'hjf', 'hyogoGT', 'tokyoDaishoten'):
         page.goto(BASE + 'course_tb.html')
         course, path = page.evaluate('''race => [
           Object.keys(RACE_OPTIONS).find(k => RACE_OPTIONS[k].some(([id]) => id === race)),
