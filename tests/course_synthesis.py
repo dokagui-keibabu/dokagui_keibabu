@@ -40,7 +40,8 @@ def check_view(browser, width):
               '&going=slightly&clock=slow&finish=tough&season=12')
     if width == 390:
         count = scenarios(page)
-        assert count == 11*4*3*3*4*3
+        course_count = page.evaluate('Object.keys(RaceContext.courses).length')
+        assert count == course_count*4*3*3*4*3
         print(count, 'course and observation combinations OK')
 
     def output():
@@ -74,6 +75,15 @@ def check_view(browser, width):
     assert '5.5%／6.3%' in page.evaluate('window.copied')
     page.click('#course-notes summary')
     assert not page.locator('#cushion-source').is_visible()
+    page.goto(BASE+'course_tb.html?course=ooi2000&raceId=tokyoDaishoten')
+    assert page.input_value('#course') == 'ooi2000'
+    assert page.input_value('#race') == 'tokyoDaishoten'
+    assert page.locator('#ooi-map').is_visible()
+    assert '東京大賞典' in page.inner_text('#race-profile')
+    ooi = output()
+    assert all(word in ooi for word in ('500m', '386m', '内枠', '外枠', '砂被り'))
+    page.click('label[for=tb-outer]')
+    assert '伸びる外' in output()
     page.close()
     print(width, 'px: live changes, route conflict, season, copy and layout OK')
 
