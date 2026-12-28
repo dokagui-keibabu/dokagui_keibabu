@@ -1,0 +1,94 @@
+name: PR 24 browser validation (da38229)
+on:
+  push:
+    branches:
+      - validation/pr24-browser-da38229
+    paths:
+      - '.github/workflows/validate-pr24.yml'
+permissions:
+  contents: read
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout the reviewed PR commit
+        uses: actions/checkout@v6
+        with:
+          ref: da3822981662df6c16425dc1886ef1aa40d02a53
+          persist-credentials: false
+      - name: Verify target
+        run: |
+          test "$(git rev-parse HEAD)" = "da3822981662df6c16425dc1886ef1aa40d02a53"
+          git status --short
+          git log -1 --oneline
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install Playwright and Chromium
+        shell: bash
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          browser="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          test -x "$browser"
+          mkdir -p "$RUNNER_TEMP/pr24-bin"
+          printf '#!/bin/bash\nexec %q "$@"\n' "$browser" > "$RUNNER_TEMP/pr24-bin/chromium"
+          chmod +x "$RUNNER_TEMP/pr24-bin/chromium"
+          echo "$RUNNER_TEMP/pr24-bin" >> "$GITHUB_PATH"
+          "$browser" --version
+      - name: Regenerate and run every repository test
+        shell: bash
+        run: |
+          status=0
+          check() {
+            echo "::group::$*"
+            if "$@"; then echo "PASS: $*"; else echo "FAIL: $*"; status=1; fi
+            echo "::endgroup::"
+          }
+          check python -B scripts/generate_courses.py
+          check git diff --exit-code
+          check python -B scripts/generate_courses.py --check
+          check python -B tests/course_guides.py
+          check python -B tests/publication.py
+          check python -B tests/course_synthesis.py
+          check python -B tests/pace_forecast.py
+          check node --test tests/pace-ratings.test.cjs
+          exit "$status"
+      - name: Tokyo Daishoten report tables at 320, 390 and 1280 px
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          import sys
+          sys.path.insert(0, 'tests')
+          from course_guides import BASE, errors, serve, shutil, sync_playwright
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+              for js in (False, True):
+                  for width in (320, 390, 1280):
+                      page = browser.new_page(java_script_enabled=js,
+                          viewport={'width': width, 'height': 850},
+                          has_touch=width < 720, is_mobile=width < 720)
+                      page.route('**/*', serve)
+                      page.on('pageerror', lambda e: errors.append(str(e)))
+                      page.goto(BASE + 'report-tokyo-daishoten.html')
+                      assert page.locator('main table').count() == 6
+                      assert page.locator('article .verdict').is_visible()
+                      assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                      result = page.locator('.table-wrap').evaluate_all("""boxes =>
+                        boxes.map(box => {
+                          if (box.scrollWidth <= box.clientWidth + 1) return 'fits';
+                          box.scrollLeft = box.scrollWidth;
+                          return box.scrollLeft > 0 ? 'scrolls' : 'blocked';
+                        })""")
+                      assert len(result) == 6 and 'blocked' not in result, (width, js, result)
+                      assert page.locator('article .verdict').inner_text() == page.locator('#conclusion .conclusion').inner_text()
+                      print(f'{width}px JS={js}: 6 tables, {result}, no page overflow')
+                      page.close()
+              browser.close()
+          assert not errors, errors
+          PY
