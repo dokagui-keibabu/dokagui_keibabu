@@ -51,8 +51,8 @@ def hopeful(page, width):
     page.click('#event [data-value=base]')
     s = forecast(page)
     assert all(v in s for v in ('ホープフルステークス', '稍重', 'やや柔らかめ', '非常に速い',
-                                '上がりが速い', '有利な脚質：逃げ・先行', '傷んだ内を避け',
-                                '該当する参考レースなし', '単騎・S・中緩み型'))
+                                '上がりが速い', '有利になりやすい脚質：逃げ・先行', '傷んだ内を避け',
+                                '収録資料に該当する参考レースなし', '単騎・S・中緩み型'))
     assert '12月' not in s and page.evaluate('state.season')=='12'
     assert 'マイラーズ' not in s and '宝塚記念' not in s
     assert '前方の位置取りの利を保ったまま' in s and '折り合いと再加速の鋭さ' in s
@@ -192,6 +192,39 @@ def surface_changes(page):
     print('60 surface, clock and finish variants: reasons change without changing ratings OK')
 
 
+def integrated_tokyo_daishoten(page, width):
+    page.set_viewport_size({'width': width, 'height': 850})
+    page.goto(BASE+'course_tb.html?course=ooi2000&raceId=tokyoDaishoten&tb=flat&bias=front'
+              '&going=heavy&clock=standard&season=12&formation=tanki&pace=H&shape=lull&event=early')
+    page.click('#copy')
+    page.wait_for_function("document.querySelector('#copy').textContent.includes('コピーしました')")
+    course=page.evaluate('navigator.clipboard.readText()')
+    source=page.inner_text('#input-context')
+    assert source in course and '独立した裏づけではない' in source
+    transfer(page)
+    text=forecast(page)
+    assert source in text
+    assert '有利になりやすい脚質：先行' in text
+    assert '条件次第：逃げ・中団（動く1頭）・後方' in text
+    assert '無理なく先行し、仕掛けへの対応で余計に消耗せず' in text
+    assert all(word in text for word in ('単騎Hは想定','前との差','応戦しない場合',
+           '仕掛けを待つ馬','複数馬が連鎖的に動く展開は別想定','脚抜き・砂の抵抗も断定しない'))
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.click('#copy')
+    page.wait_for_function("document.querySelector('#copyStatus').textContent.includes('コピーしました')")
+    assert page.evaluate('navigator.clipboard.readText()')==text
+    page.click('#event [data-value=makuri]')
+    makuri=forecast(page)
+    assert '後方からまくる馬：位置を上げることと好走は別' in makuri
+    page.click('#shape [data-value=steady]')
+    steady=forecast(page)
+    assert '前を捉えきれず' in steady or '追いつけず' in steady
+    page.click('#event [data-value=base]')
+    base=forecast(page)
+    assert '複数馬が連鎖的に動く展開は別想定' not in base
+    print(width, 'px: Tokyo Daishoten, conditional roles, shared premises and clipboard OK')
+
+
 def partial_record(page):
     page.evaluate("""() => {
       localStorage.setItem(KEY,JSON.stringify([{id:'partial', version:VERSION, analysis:'保存時の考察',
@@ -221,7 +254,7 @@ def check_references(page):
     page.select_option('#courseChoice','urawa2000')
     page.click('#formation [data-value=kyogo]')
     page.click('#pace [data-value=H]')
-    assert '該当する参考レースなし' in forecast(page)
+    assert '収録資料に該当する参考レースなし' in forecast(page)
     assert '浦和記念' in page.text_content('#referenceArchive')
     page.select_option('#tb','inner')
     page.click('#advanced > summary')
@@ -232,7 +265,7 @@ def check_references(page):
 
 def records(page, folder):
     old = [{'id':'old'+v,'version':v,'state':dict(formation='tanki',pace='M',shape='lull',
-            event='makuri',course='nakayama2000',bias='closer'),'fields':{'memo':'旧メモ'},
+            event='makuri',course='nakayama2000',bias='closer',tb='flat'),'fields':{'memo':'旧メモ'},
             'analysis':'原文、"引用"\n位置｜逃げ '+v} for v in ('1.8','1.9')]
     page.evaluate("""([a,b])=>{localStorage.setItem(V18_KEY,JSON.stringify([a]));
         localStorage.setItem(KEY,JSON.stringify([b]))}""",old)
@@ -354,6 +387,7 @@ if __name__=='__main__':
             page.route('**/*',serve)
             page.on('pageerror',lambda e: errors.append(str(e)))
             hopeful(page,width)
+            integrated_tokyo_daishoten(page,width)
             if width==390:
                 scenarios(page)
                 surface_changes(page)
