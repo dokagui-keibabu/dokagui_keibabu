@@ -37,27 +37,23 @@ const PaceForecast = (() => {
 
   function paceLimits(t){
     if(t.pace==='H' && t.formation==='tanki')
-      return '成立条件の確認：単騎Hは想定。逃げ馬の適性内の速さか、無理をした速さかは未判定。後続の実際の追走負荷と前との差も別に確認する。';
+      return '確認：単騎Hは想定。逃げ馬の適性内の速さか、後続の追走負荷と前との差を確認。';
     if(t.pace==='H')
-      return '成立条件の確認：競合Hは想定。競り合いの長さと、後続がどこまで追走に付き合うかで消耗は変わる。';
-    return '成立条件の確認：隊列・ペース・ラップ構成は想定。逃げ馬の余力と後続との位置差は別に確認する。';
+      return '確認：競合Hは想定。競り合いの長さと後続の追走負荷は要確認。';
+    return '確認：逃げ馬の余力と後続との位置差。';
   }
 
   function roleChecks(t){
     const lines=[];
     if(t.bias==='front'){
-      lines.push('先行：追走に無理がなく、直線まで余力が残る場合に位置の利を活かせる。');
-      lines.push('後方：前が止まりにくい設定では、脚を残すだけでは足りない。仕掛け時の位置差と、前の減速や自身の末脚で届くかを確認。');
+      lines.push('先行：無理なく追走できる馬を重視。後方：前の減速や末脚で位置差を埋められるか。');
     }
     if(t.event!=='base'){
       const actor=t.event==='early'?'中団から押し上げる馬':'後方からまくる馬';
-      lines.push(actor+'：位置を上げることと好走は別。'+
-        (t.pace==='H'?'追走に脚を使いすぎず、離されすぎないことが前提。':'前との差を詰めるための脚が必要。')+
-        (t.shape==='lull'?'緩みで前との差を縮められれば進出の機会になるが、緩むだけでは足りない。':'')+
-        '進出後も余力が残る場合に評価する。');
-      lines.push('逃げ馬：応戦すれば追加の負担が生じる。応戦しない場合は、それまでに残した余力と位置差で判断する。');
-      lines.push('仕掛けを待つ馬（同じ中団・後方も含む）：直後で待てれば余力を保つ機会があるが、離れた位置で待つ馬は届くとは限らない。');
-      lines.push('進出の消耗を評価する対象は動く1頭。同じ脚質の全馬には当てはめない。複数馬が連鎖的に動く展開は別想定として、応戦・位置差・余力を確認する。');
+      lines.push(actor+'：'+(t.pace==='H'?'深追いせず、離されすぎないこと。':'前との差を詰める脚が必要。')+
+        (t.shape==='lull'?'緩みで前との差を縮められるか。':'')+'進出後の余力が必要。');
+      lines.push('逃げ：応戦すると追加消耗。応戦しない場合は余力と位置差。仕掛けを待つ馬：直後なら温存しやすいが、離れると届きにくい。');
+      lines.push('※進出の消耗は動く1頭のみ。同じ脚質の全馬には適用しない。複数馬の連鎖は別想定。');
     }
     return lines;
   }
@@ -133,32 +129,32 @@ const PaceForecast = (() => {
     const front=t.bias==='front', closer=t.bias==='closer';
     if(t.event==='makuri'){
       if(t.pace==='H'&&lull)return front?
-        '前が止まりにくい上に、後方からまくる馬は前が息を入れる間も脚を使う。追いつくまでに使う脚が大きな負担になる。':
-        '速い序盤の後、前が息を入れる間にまくる馬は自分だけ脚をためにくい。'+(closer?'差しが届く馬場でも、':'')+'早く動くほど最後まで脚が続くかが問題になる。';
+        '前が止まりにくい中、まくる馬は前が息を入れる間も脚を使う。':
+        '前が息を入れる間に、まくる馬は脚を使う。'+(closer?'差しが届く馬場でも、':'')+'進出後の余力が鍵。';
       if(t.pace==='H'||(t.pace==='M'&&!lull))return closer?
-        '差しが届く馬場でも、流れが緩まないうちに後方からまくると、前を捉えきれず末脚まで失う恐れがある。':
-        '前がペースを落とさないところを後方からまくるには、さらに速い脚が要る。'+(front?'前が止まりにくい分、':'')+'追いつけずに余力を失う恐れがある。';
-      if(front)return '後方からのまくりで前との差が縮んでも、前が止まりにくい馬場なら、早く動いた馬のほうが先に苦しくなる可能性がある。';
-      return closer?'差しが届く馬場でまくりに応じて前が脚を使えば、その後ろで仕掛けを待てた中団の馬にも差す機会が生まれる。':
+        '差し馬場でも、緩まない流れでまくると末脚まで失う恐れ。':
+        '緩まない流れでまくるには、さらに速い脚が必要。'+(front?'前が止まりにくい分、':'')+'追いつけず余力を失う恐れ。';
+      if(front)return 'まくりで差を縮めても、前が止まりにくいと動いた馬が先に消耗し得る。';
+      return closer?'差し馬場で前がまくりに応戦すれば、直後で待つ中団にも好機。':
         (lull?'前が息を入れたいところで':'緩い流れのうちに')+'後方からまくる馬が迫れば、前も予定より早く脚を使う。まくる馬自身も動いた分だけ余力を失う。';
     }
     if(t.event==='early'){
       if(t.pace==='H'&&!lull)return (closer?'差しが届く馬場でも、':'')+'速い流れが続く中で中団から押し上げると、'+(front?'止まりにくい前との差を詰められず、':'位置を上げきれず、')+'追走で残した脚を先に使う恐れがある。';
       if(closer)return '差しが届きやすい馬場で、中団の馬が'+(lull?'緩みに乗じて':'早めに')+'前との差を詰めれば、逃げ馬は余力を残したまま直線に入るのが難しくなる。';
-      if(front)return '中団の馬が早めに動いても、前が止まりにくければ追いつくまでに脚を使う。逃げ馬が応戦しても、その直後で待つ馬は脚を温存できる可能性がある。';
+      if(front)return '前が止まりにくい中で押し上げる馬は進出に脚を使う。直後で待つ馬には温存の利。';
       return (lull?'前が息を入れたいところで':'直線を待たずに')+'中団の馬が押し上げると、逃げ馬も早めの対応を迫られる。動いた馬と逃げ馬のどちらが最後まで脚を残せるかが焦点になる。';
     }
     if(t.pace==='H'){
-      if(front)return '前が止まりにくい馬場でも、'+(single?'逃げ馬が速い流れを保つ':'先頭を争いながら速い流れを保つ')+'負担は残る。前が粘れるかは'+(lull?'中盤にどれだけ息を入れられるか':'追走する馬との余力の差')+'にかかる。';
-      if(closer)return '速い流れを深追いせずにためた脚を、差しが届きやすい馬場で活かせる。'+(lull?'ただし前にも息を入れる機会があり、離されすぎると届きにくい。':'');
-      return (single?'速い逃げに':'速い先頭争いに')+'付き合わず、前が苦しくなるまで待てる馬に出番がある。'+(lull?'前も中盤で息を入れられるので、追い出す時の差が重要になる。':'');
+      if(front)return '前有利でも、'+(single?'逃げ馬が速い流れを保つ':'先頭を争いながら速い流れを保つ')+'負担は残る。前が粘れるかは'+(lull?'中盤にどれだけ息を入れられるか':'追走する馬との余力の差')+'にかかる。';
+      if(closer)return '差し馬場では深追いせず残した脚を活かせる。'+(lull?'ただし前にも息を入れる機会があり、離されすぎると届きにくい。':'');
+      return (single?'速い逃げに':'速い先頭争いに')+'付き合わず、前が苦しくなるまで待てる馬に出番がある。'+(lull?'中盤で前も息が入るため、仕掛け時の位置差が鍵。':'');
     }
     if(closer){
       if(t.pace==='S')return '差しが届く馬場でも、スローで後続から早い仕掛けがなければ、前も余力を残して加速できる。差し馬には前との差を埋めた上で抜き去る脚が要る。';
       if(lull)return (single?'単騎で中盤に息を入れられる逃げ馬には、先に加速できる利が残る。':'先頭争いで脚を使うと、中盤で緩んでも前の余力は限られる。')+'一方、差しが届きやすい馬場なら、平均ペースを楽に追走した中団の馬にも出番がある。';
       return '平均ペースが続き、'+(single?'逃げ馬が自分のリズムで運べても':'前が競り合いで余力を失うと')+'、差しが届きやすい馬場では追走に無理のなかった後続に機会が生まれる。';
     }
-    if(front)return (single?'単騎で運べて後続も動かないなら、':'先頭争いに巻き込まれず前につけられれば、')+(lull?'中盤でためた脚を先に使える上に、':'早めに脚を使わずに済み、')+'前が止まりにくい馬場も味方になる。';
+    if(front)return (single?'単騎で運べて後続も動かないなら、':'先頭争いに巻き込まれず前につけられれば、')+(lull?'中盤でためた脚を先に使える上に、':'早めに脚を使わずに済み、')+'前有利も味方になる。';
     if(!single)return lull?'先頭を争う馬同士が緩められれば、後続も動かない間に前で脚をため直せる。':'後ろから急かされなくても、先頭争いに応じた馬と、その直後で折り合った馬では終盤の余力に差が出る可能性がある。';
     return t.pace==='S'?(lull?'スローの中盤で後続が動かなければ、逃げ・先行は位置を守ったまま脚をためられる。':'スローで後続が早めに動かなければ、逃げ・先行は脚を残したまま先に仕掛けやすい。'):
       (lull?'平均ペースで運んだ逃げ馬が中盤で息を入れれば、後続の仕掛けを待たずにもう一度加速できる。':'後続に急かされない逃げ馬は、無理のない速さで運べれば終盤まで先手を保ちやすい。');
@@ -200,7 +196,7 @@ const PaceForecast = (() => {
         none:'上がりがかかるなら'
       }[clock];
       const strain=clock==='slow'?(ahead?'一瞬の加速だけでは押し切りにくい。':'仕掛けてからも脚を長く使えるかが問われる。'):
-        clock==='fast'?'速い時計に対応しながら終盤の余力も残したい。':'最後にどれだけ減速を抑えられるかが鍵になる。';
+        clock==='fast'?'速い時計への対応と終盤の余力が必要。':'終盤の減速を抑えたい。';
       return 'ただ、'+going+observed+'、'+strain+load+phase+'に余分な力を使えば、'+stretch+risk+'。';
     }
     if(t.finish==='quick'){
@@ -210,13 +206,13 @@ const PaceForecast = (() => {
         standard:'走破時計が標準でも上がりが速いなら',
         none:'上がりが速いなら'
       }[clock];
-      const response=ahead?'先に加速して後続に差を詰めさせない反応の速さが生きる。':
-        '前も速い脚を使えるため、仕掛けに遅れると差を詰める時間が足りなくなる。';
+      const response=ahead?'先に加速できる反応の速さが生きる。':
+        '前も速い脚を使うため、仕掛けの遅れは不利。';
       return going+observed+'、'+(wet?footing+'でも'+accel+'に手間取らないことが大切だ。':'')+response;
     }
     if(clock==='slow')return going+'走破時計がかかるなら、'+load+phase+'に力を使いすぎていないかを見たい。上がりもかかるとは限らず、仕掛けに反応する余力も必要になる。';
     if(clock==='fast')return going+'走破時計が速いなら、楽に位置を保てる基礎スピードが欲しい。'+load+'追走に脚を使えば、'+stretch+risk+'。';
-    if(clock==='standard')return going+'走破時計が標準なら、時計だけでは終盤の余力は読めない。'+(wet&&dirt?'脚抜き・砂の抵抗も断定しない。':'')+(wet?footing+'でも':'')+phase+'の後に脚が続いたかを過去走で確かめたい。';
+    if(clock==='standard')return going+'走破時計が標準でも余力は不明。'+(wet&&dirt?'脚抜き・砂の抵抗も断定しない。':'')+(wet?footing+'でも':'')+phase+'後の持続力を確認。';
     if(wet)return GOING[t.going]+'で足元が滑れば、'+phase+'に余分な力を使い、'+stretch+risk+'。同じ馬場状態での走りを確かめたい。';
     if(t.going==='good')return '良馬場でも時計の出方は一定ではない。'+phase+'で無理をすると、'+stretch+risk+'。';
     return '';
@@ -243,21 +239,21 @@ const PaceForecast = (() => {
     let question='';
     let path='';
     if(conflict){
-      question='内の伸びに関する観測が食い違うため、進路の優劣は判断保留。'+(course?.[ahead?0:behind?1:2]||'');
+      question='内の観測が食い違うため、進路は判断保留。'+(course?.[ahead?0:behind?1:2]||'');
       path='馬群の中でも進路を選べて、';
     }else if(lane==='insidebad'){
       if(short){
-        question=ahead?runIn+'、先に加速できる前の馬に利がある。ただし、傷んだ内で勢いを失えば、最短距離を通る利も薄れる。':
-          runIn+'、早めに前との差を詰めたい。傷んだ内を通って勢いを失うと、立て直す時間がほとんどない。';
+        question=ahead?runIn+'、前は位置の利がある。傷んだ内では最短距離の利も薄れる。':
+          runIn+'、傷んだ内で失速すると立て直す時間が少ない。';
       }else{
-        question=ahead?'前の位置を守ろうと傷んだ内にこだわると、距離を節約しても再び加速するために余分な脚を使いかねない。':
-          '前との差を詰めたい時に傷んだ内を通ると、近道をしても加速が鈍る恐れがある。';
+        question=ahead?'傷んだ内では距離を節約しても再加速に脚を使う。':
+          '傷んだ内では近道しても加速が鈍る恐れ。';
       }
       path='傷んだ内を避けながら距離ロスを抑え、';
     }else if(lane==='outer'){
       question=short?runIn+'、伸びる外を選んでも大きく回っては距離のロスを取り戻しにくい。':
-        ahead?'前の位置を守りながら伸びる外に出せるかが鍵になる。早くから外を回り続けると、ためた脚を使いかねない。':
-          '前との差を詰めるには、外の伸びが余分に走る距離を補えるところで進路を変えたい。';
+        ahead?'伸びる外に出すタイミングが鍵。外々は消耗する。':
+          '外の伸びが距離損を補える進路を選びたい。';
       path='必要なところで外へ出して、';
     }else if(lane==='rail'||lane==='inner'){
       const line=lane==='rail'?'ラチ沿い':'内';
@@ -268,8 +264,8 @@ const PaceForecast = (() => {
       question=runIn+'、内外の伸びに差がなければ、前で距離を節約する利が大きい。';
     }else if(lane==='flat'){
       question=ahead && short?runIn+'、内外の伸びに差がなければ、外を回る後続が距離のロスを取り戻す時間は限られる。':
-        ahead?'内外の伸びに差がなければ、後続を外に回らせながら距離を節約できる前の馬に利がある。':
-          '内外の伸びに差がなければ、'+(short?'短い直線に入るまでに':'前を追う時に')+'どれだけ距離を損せずに動けるかが勝負になる。';
+        ahead?'内外の伸びが同じなら、前で距離を節約する利がある。':
+          '内外の伸びに差がなければ、'+(short?'短い直線に入るまでに':'前を追う時に')+'距離を損せず動きたい。';
       path='コーナーで距離を損せず、';
     }else if(chase){
       question=runIn+'、前が加速してから追い出しては間に合わない恐れがある。';
@@ -292,42 +288,30 @@ const PaceForecast = (() => {
       ability='速い時計に対応して'+finish;
     }
     const pick=t.bias==='front' && t.event!=='base' && good.includes('先行')?
-      '無理なく先行し、仕掛けへの対応で余計に消耗せず、'+path+ground+ability+'馬を評価したい。進出する馬は前との差と進出後の余力が条件になる。':
+      '無理なく先行し、仕掛けで余計に消耗せず、'+path+ground+ability+'馬を重視。':
       chase&&leads?
-      '自分のリズムで運べる逃げ馬に加え、4角で前を射程に入れ、'+path+ground+ability+'中団の馬を評価したい。':
-      lead+path+ground+ability+'馬を評価したい。';
+      '自分のリズムで運べる逃げ馬に加え、4角で前を射程に入れ、'+path+ground+ability+'中団の馬を重視。':
+      lead+path+ground+ability+'馬を重視。';
     return {reason:opening+question+demand,pick};
   }
   function basicFlow(t,p){
     const title=headlines[p.id];
-    const lead=t.formation==='tanki'?'逃げ馬が自分のリズムで運びやすい。':'先頭争いで相手に合わせると、リズムを崩す恐れがある。';
+    const lead=t.formation==='tanki'?'単騎で運ぶ想定。':'先頭争いの負担を考慮。';
     const pace={
-      S:'流れが遅く、前も脚を残せる。後ろは前との差を詰めた上で、さらに速い脚が必要になる。',
-      M:'追走の負荷が続くため、前にいても無理をすれば最後のひと伸びを欠きやすい。',
-      H:'前は速い流れで消耗しやすい。後続は深追いせず脚を残す想定で、同じ速さで追えば消耗する。'
+      S:'前も脚を残すため、後続には位置差を埋める末脚が必要。',
+      M:'追走の負荷を抑え、終盤の余力を残したい。',
+      H:'前は消耗しやすい。深追いした後続も同様。'
     };
     if(t.shape==='steady')return [title,lead+'道中に大きな緩みはない。'+pace[t.pace]];
     const start={
       S:'スローからさらに緩む。',
-      M:'平均ペースで追走した後に息が入る。',
-      H:'序盤の速さによる消耗は残る。後続も深追いすれば脚を使う。'
+      M:'平均ペースの追走後に息が入る。',
+      H:'速い序盤の消耗は中盤で緩んでも残る。'
     };
-    const condition=t.formation==='kyogo'?'競り合う馬が互いに緩められることが前提。':'逃げ馬が自らペースを落とし、';
-    return [title,start[t.pace]+condition+'全馬が減速すればどの馬も脚をためられる。逃げ・先行は前方の位置取りの利を保ったまま再加速しやすい。'];
+    const condition=t.formation==='kyogo'?'競る馬が互いに緩められ、':'逃げ馬が緩め、';
+    return [title,start[t.pace]+condition+'全馬が減速すれば息が入る。前は位置の利を保って再加速しやすい。'];
   }
-  function selection(t){
-    const tips=[];
-    const check=[];
-    if(t.course)check.push(courseChecks[t.course][1]);
-    if(t.event==='early'||t.event==='makuri')check.push('早く動いた後の余力');
-    if(['slightly','heavy','bad'].includes(t.going))check.push('道悪での走り');
-    if(t.cushion!=='unknown')check.push('同じ硬さの芝での走り');
-    if(t.clock==='fast')check.push('速い時計への対応');
-    if(t.finish==='quick')check.push('仕掛け直後の加速');
-    if(t.clock==='slow'||t.finish==='tough')check.push('消耗戦での粘り');
-    if(check.length)tips.push('過去走で確認したい点：'+check.join('、')+'。');
-    return tips;
-  }
+
   function build(t,data){
     const p=data.patterns.find(p=>p.formation===t.formation && p.pace===t.pace && p.shape===t.shape);
     if(!p||!['base','early','makuri'].includes(t.event))return null;
@@ -339,22 +323,23 @@ const PaceForecast = (() => {
     const {reason,pick}=synthesis(t,names);
     const course=courseChecks[t.course];
     const verdicts=readStyles(t,rows);
-    const tips=[...roleChecks(t),...selection(t)];
-    if(verdicts[2][1])tips.push('不利な脚質でも、勝負所で動ける機動力や卓越した末脚で好走する場合がある。');
+    const tips=roleChecks(t);
+    if(verdicts[2][1])tips.push('※不利でも機動力・卓越した末脚で逆転可能。');
     const lullAbility={
-      S:'折り合いと再加速の鋭さ。前も脚をためやすく、緩み明けの一瞬の反応で差がつきやすい。',
-      M:'追走力と終盤の余力の両立。平均ペースの追走で脚を使いすぎると、中盤で息を入れても再加速した後の伸びを欠きやすい。',
-      H:'速い序盤に耐える力と、再加速後の持続力。中盤で緩んでも序盤の消耗は残るため、最後まで脚が続くかを見たい。'
+      S:'折り合い・再加速の鋭さ。',
+      M:'平均ペースの追走力と再加速後の余力。',
+      H:'速い序盤に耐える力と再加速後の持続力。'
     };
     const abilities=[t.shape==='lull'?
       (lullAbility[t.pace]||'緩みで折り合い、再加速する力。ペースが戻る時に反応が遅れると、ためた脚を位置取りに活かしにくい。'):
-      ({S:'折り合いと加速力。前も余力を残すので、仕掛けにすぐ反応できるかを見たい。',M:'追走力と末脚の両立。巡航で無理をすると、仕掛けに使う脚が残らない。',H:'速い流れへの耐性と持続力。無理に追えば消耗し、離れすぎれば差を埋める末脚も要る。'})[t.pace]||'追走に使う力と終盤の余力を、想定ペースごとに見比べたい。'];
-    if(course)abilities.push(course[0]);
-    if(t.event==='makuri'||t.event==='early')abilities.push('長く脚を使う力。早めに動いた馬は、進出に使った分だけゴールまでの余力が問われる。');
-    if(t.finish==='quick')abilities.push('速い上がりに対応する瞬発力。仕掛けてすぐにトップスピードに乗れるかを見る。');
-    if(t.finish==='tough'||t.clock==='slow')abilities.push('消耗しても減速を抑える力。苦しくなってからも伸びた実績を確認。');
-    if(t.clock==='fast' && t.finish==='none')abilities.push('速い時計でも楽に追走できる基礎スピード。終盤に脚を残せるかが鍵。');
-    if(['slightly','heavy','bad'].includes(t.going))abilities.push('道悪でも姿勢を保つ力。滑ったり脚を取られたりして余分な力を使わないかを見る。');
+      ({S:'折り合いと素早い加速力。',M:'巡航力と末脚の両立。',H:'速い流れへの耐性と持続力。'})[t.pace]||'追走に使う力と終盤の余力を、想定ペースごとに見比べたい。'];
+    if(course)abilities.push('コース適性：'+course[1]+'。');
+    if(t.event==='makuri'||t.event==='early')abilities.push('早めの進出後も脚を使い続ける持続力。');
+    if(t.finish==='quick')abilities.push('速い上がりに対応する瞬発力。');
+    if(t.finish==='tough'||t.clock==='slow')abilities.push('消耗戦で減速を抑える力。');
+    if(t.clock==='fast' && t.finish==='none')abilities.push('速い時計でも追走に余力を残す基礎スピード。');
+    if(['slightly','heavy','bad'].includes(t.going))abilities.push('道悪でも姿勢を保って走る力。');
+    if(t.cushion!=='unknown')abilities.push('同じ硬さの芝での走り。');
     return {race,conditions,label,basic,reason,pick,verdicts,tips,abilities,rows,ref:reference(t,data.patterns)};
   }
   return {build,environment};

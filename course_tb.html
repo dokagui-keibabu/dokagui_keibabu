@@ -78,6 +78,9 @@ details{border:1px solid #dce8e4;border-radius:12px;padding:10px 14px;margin-top
 <style>
 .structure-bias{width:100%;text-align:left}
 .structure-bias th{width:4em}
+.structure-bias b.plus{color:#116f69}
+.structure-bias b.minus{color:#943d34}
+.structure-bias b.neutral{color:#536b72}
 .structure-bias :is(th,td){padding:6px 2px;border-bottom:1px solid #dce8e4}
 .nagoya-times{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .nagoya-times :is(th,td){padding:6px 2px;text-align:left;border-bottom:1px solid #dce8e4;white-space:nowrap}
@@ -213,49 +216,117 @@ const sonodaStructure=`<h3>園田ダート1400mの基本構造</h3>
 <div class="coursepoint"><b>序盤｜4角奥のポケット発走</b>外枠からも位置を選ぶ余地があります。先行争いの激しさは出走馬次第。1角までに脚を使いすぎないことが重要です。</div>
 <div class="coursepoint"><b>中盤｜坂での仕掛け</b>向正面から3角付近への上りと、その後の下りが勝負所。差す馬は直線を待たずに動けるか。</div>
 <div class="coursepoint"><b>終盤｜直線213m</b>前との差が大きいと届きにくく、旋回から加速につなげて最後まで減速を抑える力が必要です。</div>`;
+// コース形態だけの定性的な比較。TB・展開の評価値には加算しない。
 const structureRows={
- ooi2000:`<tr><th scope="row">内枠</th><td><b>進路次第</b><br>内を通れば距離を節約できるが、砂被り・包まれるリスクもある。</td></tr>
-<tr><th scope="row">中枠</th><td><b>標準</b><br>先行・控えるなど進路の選択余地。</td></tr>
-<tr><th scope="row">外枠</th><td><b>進路次第</b><br>初角まで長く砂被りを避けやすい場合もある。外々を回り続ければ距離損。</td></tr>
-<tr><th scope="row">逃げ</th><td><b>ペース管理次第</b><br>位置・進路の自由があるが、競合や有力馬の早い仕掛けで消耗する。</td></tr>
-<tr><th scope="row">先行</th><td><b>位置の利</b><br>無理なく追走し、直線まで余力を残せるか。</td></tr>
-<tr><th scope="row">中団</th><td><b>仕掛け次第</b><br>前の動きに合わせて位置差を詰め、余力を保てるか。</td></tr>
-<tr><th scope="row">後方</th><td><b>末脚・展開次第</b><br>長い直線を使えるが、前が止まらない流れや進出時の消耗には注意。</td></tr>`,
-
- nakayama2500:`<tr><th scope="row">内枠</th><td><b>有利（進路次第）</b><br>初角までに内を確保しやすく、6回の旋回で距離を節約しやすい。包まれる危険、進路の自由度も考慮。</td></tr>
-<tr><th scope="row">中枠</th><td><b>標準</b><br>内外の進路・位置取りの選択余地。</td></tr>
-<tr><th scope="row">外枠</th><td><b>不利（外を回り続けた場合）</b><br>初角までが短く、外のまま走れば6回の旋回で距離ロスが蓄積。好発から内に寄せる、控えるなどで軽減できる。</td></tr>
-<tr><th scope="row">逃げ</th><td><b>有利（ペース管理次第）</b><br>位置と進路の自由度。競合・早い進出・坂での消耗に注意。</td></tr>
-<tr><th scope="row">先行</th><td><b>有利</b><br>短い直線までに勝負できる位置を確保しやすい。追走と終盤の余力が必要。</td></tr>
-<tr><th scope="row">中団</th><td><b>仕掛け次第</b><br>コーナーで進出できれば短い直線の不利を軽減。早い動きによる消耗も検討する。</td></tr>
-<tr><th scope="row">後方</th><td><b>不利（直線一気の場合）</b><br>直線310mと坂だけでは位置の差を回収しにくい。卓越した末脚・馬群の凝縮・消耗戦・進路次第で例外。</td></tr>`,
- nakayama2000:`<tr><th scope="row">内枠</th><td><b>やや有利（進路次第）</b><br>内を確保できれば4回の旋回で距離を節約しやすい。包まれる危険もある。</td></tr>
-<tr><th scope="row">中枠</th><td><b>標準</b><br>位置・進路の選択余地がある。</td></tr>
-<tr><th scope="row">外枠</th><td><b>やや不利（外々を回る場合）</b><br>外を回り続ける距離負担。1角までには位置を取る余地があり、外枠自体を一律不利にしない。</td></tr>
-<tr><th scope="row">逃げ</th><td><b>有利（ペース管理次第）</b><br>位置の利と進路の自由度。序盤の上り坂で脚を使いすぎると最後の坂で苦しくなる。</td></tr>
-<tr><th scope="row">先行</th><td><b>有利</b><br>短い直線を生かせる位置。早い追走や早仕掛けに対する余力が必要。</td></tr>
-<tr><th scope="row">中団</th><td><b>仕掛け次第</b><br>ペースが速ければ前の消耗を利用しやすい。勝負所までに差を詰める機動力が重要。</td></tr>
-<tr><th scope="row">後方</th><td><b>不利（直線一気の場合）</b><br>直線だけで差を回収できる距離が短い。早めに進出する馬や抜けた末脚を持つ馬は例外。</td></tr>`,
- sonoda1400:`<tr><th scope="row">内枠</th><td><b>やや有利</b><br>内を取れれば旋回時の距離ロスを抑えやすい</td></tr>
-<tr><th scope="row">中枠</th><td><b>標準</b><br>位置取り・進路選択の余地</td></tr>
-<tr><th scope="row">外枠</th><td><b>やや不利（外を回り続けた場合）</b><br>距離ロス。最初の1角まで距離があるため枠だけで断定しない</td></tr>
-<tr><th scope="row">逃げ</th><td><b>有利</b><br>短い直線と前の位置の利</td></tr>
-<tr><th scope="row">先行</th><td><b>有利</b><br>前との差が小さく、直線で届きやすい</td></tr>
-<tr><th scope="row">中団</th><td><b>仕掛け次第</b><br>勝負所で位置を上げられるか</td></tr>
-<tr><th scope="row">後方</th><td><b>不利</b><br>直線だけで大きな距離差を詰めにくい</td></tr>`,
- nagoya2000:`<tr><th scope="row">内枠</th><td><b>やや有利</b><br>内を取れれば6回の旋回の距離ロスを抑えやすい</td></tr>
-<tr><th scope="row">中枠</th><td><b>標準</b><br>位置取り・進路選択の余地</td></tr>
-<tr><th scope="row">外枠</th><td><b>やや不利（外を回り続けた場合）</b><br>6回の旋回を外々で回ると距離損が蓄積</td></tr>
-<tr><th scope="row">逃げ・先行</th><td><b>有利</b><br>最後の直線240m、前の位置の利</td></tr>
-<tr><th scope="row">中団</th><td><b>仕掛け次第</b><br>早めに位置を上げる選択肢</td></tr>
-<tr><th scope="row">後方</th><td><b>不利</b><br>直線で詰める距離・時間が限られる</td></tr>`
+ kyoto1600:[
+  ['やや有利','内を通れば距離を節約。包まれには注意。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['標準','最初の直線が長く、位置を選べる。外々は距離損。'],
+  ['標準','先手を取れるが、下りから後続も加速できる。'],
+  ['有利','下りで先に加速し、平坦な直線へ。'],
+  ['やや有利','下りから加速し、約404mの直線を使える。'],
+  ['やや不利','位置差が残る。長い直線と下りで軽減可能。']],
+ kyoto3200:[
+  ['有利','6回の旋回で内を通る距離効率が大きい。'],
+  ['標準','折り合える位置・進路を選びやすい。'],
+  ['不利','6回の旋回で距離損。早めに内へ入れれば軽減。'],
+  ['標準','進路は自由だが、坂を2度越える長距離。'],
+  ['やや有利','内で距離を節約し、勝負所に近い。'],
+  ['標準','折り合いを保ち、2周目の坂から進出可能。'],
+  ['やや不利','位置差と旋回時の距離損。早めの進出で軽減。']],
+ hanshin1600:[
+  ['やや有利','内で距離を節約。進路の確保が必要。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['標準','大きなコーナーで進路を選べる。外々は距離損。'],
+  ['標準','長い直線と最後の急坂が待つ。'],
+  ['やや有利','位置の利を保って下りから加速できる。'],
+  ['やや有利','長い直線と下りで差を詰める時間がある。'],
+  ['やや不利','位置差が残るが、長い直線で軽減可能。']],
+ tokyo2400:[
+  ['やや有利','4回の旋回で内を通る距離効率。包まれに注意。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['やや不利','外々を回る距離損。内へ入れれば軽減。'],
+  ['標準','525.9mの直線で後続も差を詰められる。'],
+  ['やや有利','位置の利を保って長い直線に入れる。'],
+  ['やや有利','長い直線で末脚を使う時間がある。'],
+  ['やや不利','位置差が残るが、長い直線で軽減可能。']],
+ urawa2000:[
+  ['有利','6回の旋回で距離を節約しやすい。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['不利','6回の旋回で距離損。内へ入れれば軽減。'],
+  ['有利','小回りと直線220mで先頭の位置が生きる。'],
+  ['有利','短い直線に向く前に勝負圏を確保。'],
+  ['やや不利','短い直線。コーナーでの進出で補える。'],
+  ['不利','直線だけでは位置差を詰めにくい。']],
+ ooi2000:[
+  ['やや有利','内を通れば距離を節約。砂被りに注意。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['標準','初角まで約500mあり位置を取れる。外々は距離損。'],
+  ['やや有利','平坦で先頭の位置と進路の自由がある。'],
+  ['有利','前を射程に入れたまま直線に向ける。'],
+  ['標準','直線386mを使って差を詰められる。'],
+  ['やや不利','位置差が残るが、長い直線で軽減可能。']],
+ sonoda1400:[
+  ['やや有利','小回りで距離を節約。砂被りに注意。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['やや不利','外々は距離損。初角までに内へ入れれば軽減。'],
+  ['有利','小回りと直線213mで先頭の位置が生きる。'],
+  ['有利','短い直線に向く前に勝負圏を確保。'],
+  ['やや不利','短い直線。コーナーでの進出で補える。'],
+  ['不利','直線だけでは位置差を詰めにくい。']],
+ nagoya2000:[
+  ['やや有利','6回の旋回で距離を節約しやすい。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['やや不利','6回の旋回で距離損。内へ入れれば軽減。'],
+  ['有利','直線240mで先頭の位置が生きる。'],
+  ['有利','短い直線に向く前に勝負圏を確保。'],
+  ['やや不利','短い直線。コーナーでの進出で補える。'],
+  ['不利','直線だけでは位置差を詰めにくい。']],
+ chukyo1800:[
+  ['やや有利','内を通れば距離を節約。砂被りに注意。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['やや不利','外々の距離損。内へ入れれば軽減。'],
+  ['標準','下りで後続も加速でき、最後に急坂。'],
+  ['有利','好位から下りを使って加速できる。'],
+  ['標準','下りと直線410.7mで差を詰められる。'],
+  ['やや不利','位置差が残るが、下りと長い直線で補える。']],
+ nakayama2500:[
+  ['有利','初角が近く、6回の旋回で距離を節約。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['不利','初角が近く外々は距離損。内へ入れれば軽減。'],
+  ['有利','短い直線と6回の旋回で先頭の位置が生きる。'],
+  ['有利','短い直線に向く前に勝負圏を確保。'],
+  ['やや不利','短い直線。コーナーでの進出で補える。'],
+  ['不利','直線310mと急坂だけでは差を詰めにくい。']],
+ nakayama2000:[
+  ['やや有利','4回の旋回で距離を節約。包まれに注意。'],
+  ['標準','内外の進路を選びやすい。'],
+  ['やや不利','外々は距離損。初角までに内へ入れれば軽減。'],
+  ['有利','直線310mで先頭の位置が生きる。'],
+  ['有利','短い直線に向く前に勝負圏を確保。'],
+  ['やや不利','短い直線。コーナーでの進出で補える。'],
+  ['不利','直線だけでは位置差を詰めにくい。']],
+ nakayama1200:[
+  ['やや不利','芝を走る距離が短い。内の距離効率で補える。'],
+  ['標準','芝の距離と内への入りやすさの中間。'],
+  ['やや有利','芝を長く走れ、初速をつけやすい。'],
+  ['やや有利','直線308mで先頭の位置が生きる。'],
+  ['有利','短い直線に向く前に勝負圏を確保。'],
+  ['やや不利','短い直線。下り・コーナーで差を詰めたい。'],
+  ['不利','短い直線だけでは位置差を詰めにくい。']]
 };
 function structureBias(k){
- if(!structureRows[k])return '';
+ const rows=structureRows[k];
+ if(!rows)return '';
+ const labels=['内枠','中枠','外枠','逃げ','先行','中団','後方'];
+ const table=rows.map(([rating,reason],i)=>{
+   const tone=rating.endsWith('不利')?'minus':rating.endsWith('有利')?'plus':'neutral';
+   return `<tr><th scope="row">${labels[i]}</th><td><b class="${tone}">${rating}</b><br>${reason}</td></tr>`;
+ }).join('\n');
  return `<div class="coursepoint"><h3>基本構造による有利・不利（TBを除く）</h3>
- <p>内外の走りやすさが同程度で、極端な展開や能力差がない場合の見解です。実測した効果量ではなく、展開評価への加算はありません。</p>
- <table class="structure-bias"><tbody>${structureRows[k]}</tbody></table>
- <p>枠と実際の進路は別です。内枠で包まれる場合も、外枠から早く内を取れる場合もあります。逃げ・先行の利は極端なペース、競合、後続の進出で変わります。</p></div>`;
+ <p>コース形態による基本評価。馬場・展開・能力差は含めない（点数への加算なし）。</p>
+ <table class="structure-bias"><tbody>${table}</tbody></table>
+ <p class="muted">※枠と実際の進路は別。末脚・位置差・当日のTBや展開で逆転する場合もある。</p></div>`;
 }
 const rainStudy={title:'降雨による内外TBの変化（仮説）',
  body:'内側の砂が深く、乾いた馬場で内の走行抵抗が大きい場合は、外を通る馬が消耗を抑えやすくなります。一方、降雨によって砂が締まり、内外の走行抵抗の差が縮小すると、内を通る距離的な優位性が生きる可能性があります。雨で新たに内の距離的優位が生まれるのではなく、内の負荷が軽減されることで元々の距離的優位が表面化する、という仮説です。当日の走破時計・走行進路・TBから判断してください。 砂厚と抵抗は別で、水分量・砂質・整備・排水・踏み固め方で変わります。雨で必ず内有利になる、道悪ほど速くなるとは限りません。抵抗差の縮小は現地で未測定です。',
@@ -551,7 +622,7 @@ function changeCourse(){const k=courseSelectEl.value,ch=k==='chukyo1800',na=k===
  document.getElementById('season-turf').hidden=dirt;
  document.getElementById('cushion-note').hidden=dirt;
  document.getElementById('turf-input').hidden=dirt;document.getElementById('dirt-observation').hidden=!dirt;if(priorCourse!==k)updateRaceOptions(k);document.getElementById('tb-unknown').hidden=false;document.getElementById('tb-unknown-label').hidden=false;const go=document.getElementById('going'),unknown=go.querySelector('[value="unknown"]');unknown.disabled=false;unknown.hidden=false;if(priorCourse!==k){document.getElementById('tb-unknown').checked=true;go.value='unknown';document.getElementById('cushion').value='unknown';document.getElementById('moist-goal').value='';document.getElementById('moist-corner').value='';document.getElementById('dirt-treatment').value='未確認';for(const key of ['inside','position','clock','finish'])document.getElementById('tag-'+key+'-none').checked=true;document.getElementById('season').value='unknown';}priorCourse=k;document.querySelector('#going').closest('section').querySelector('h2').textContent=dirt?'04｜ダートの馬場状態':'04｜馬場状態とクッション値';document.getElementById('tokyo-map').hidden=k!=='tokyo2400';courseMapEl.hidden=k!=='kyoto1600';document.getElementById('urawa-map').hidden=k!=='urawa2000';document.getElementById('chukyo-map').hidden=!ch;document.getElementById('nakayama-map').hidden=!na;document.getElementById('nakayama-essence').hidden=!na;document.getElementById('hanshin-essence').hidden=k!=='hanshin1600';document.getElementById('hanshin-map').hidden=k!=='hanshin1600';document.getElementById('long-map-note').hidden=k!=='kyoto3200';document.getElementById('course-structure').innerHTML=k==='nakayama2500'?nakayamaLongStructure:k==='nakayama2000'?nakayamaTurfStructure:ooi?ooiStructure:sonoda?sonodaStructure:nagoya?nagoyaStructure:k==='hanshin1600'?hanshinStructure:na?nakayamaStructure:ch?chukyoStructure:dirt?urawaStructure:k==='tokyo2400'?tokyoStructure:k==='kyoto3200'?longStructure:kyotoStructure;appendStartApproach(k);
- document.getElementById('course-structure').insertAdjacentHTML('beforeend',structureBias(k));
+ document.getElementById('course-structure').querySelector('.stats').insertAdjacentHTML('afterend',structureBias(k));
  render();}
 function changeVenue(){const isTokyo=venueEl.value==='tokyo';courseSelectEl.innerHTML=venueEl.value==='ooi'?'<option value="ooi2000">ダート2000m（外回り）</option>':venueEl.value==='sonoda'?'<option value="sonoda1400">ダート1400m</option>':venueEl.value==='nagoya'?'<option value="nagoya2000">ダート2000m</option>':venueEl.value==='hanshin'?'<option value="hanshin1600">芝1600m（外回り）</option>':venueEl.value==='nakayama'?'<option value="nakayama1200">ダート1200m</option><option value="nakayama2000">芝2000m（内回り）</option><option value="nakayama2500">芝2500m（内回り）</option>':venueEl.value==='chukyo'?'<option value="chukyo1800">ダート1800m</option>':venueEl.value==='urawa'?'<option value="urawa2000">ダート2000m</option>':isTokyo?'<option value="tokyo2400">芝2400m</option>':'<option value="kyoto1600">芝1600m（外回り）</option><option value="kyoto3200">芝3200m（外回り）</option>';changeCourse();}
 venueEl.addEventListener('change',changeVenue);courseSelectEl.addEventListener('change',changeCourse);

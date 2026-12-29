@@ -55,16 +55,16 @@ def hopeful(page, width):
                                 '収録資料に該当する参考レースなし', '単騎・S・中緩み型'))
     assert '12月' not in s and page.evaluate('state.season')=='12'
     assert 'マイラーズ' not in s and '宝塚記念' not in s
-    assert '前方の位置取りの利を保ったまま' in s and '折り合いと再加速の鋭さ' in s
+    assert '位置の利を保って' in s and '折り合い・再加速の鋭さ' in s
     assert '卓越した末脚' in page.inner_text('[data-section="03"]') and '卓越した末脚' in s
     page.click('#pace [data-value=H]')
     h = forecast(page)
-    assert '速い序盤に耐える力と、再加速後の持続力' in h
+    assert '速い序盤に耐える力と再加速後の持続力' in h
     page.click('#pace [data-value=M]')
     invalidated(page)
     m = forecast(page)
     assert '単騎・M・中緩み型' in m and '条件次第：中団' in m and m != s
-    assert '追走力と終盤の余力の両立' in m and '平均ペースの追走' in m
+    assert '平均ペースの追走力と再加速後の余力' in m and '平均ペースの追走' in m
     page.click('#copy')
     page.wait_for_function("document.querySelector('#copyStatus').textContent.includes('コピーしました')")
     assert page.evaluate('navigator.clipboard.readText()') == m
@@ -206,22 +206,22 @@ def integrated_tokyo_daishoten(page, width):
     assert source in text
     assert '有利になりやすい脚質：先行' in text
     assert '条件次第：逃げ・中団（動く1頭）・後方' in text
-    assert '無理なく先行し、仕掛けへの対応で余計に消耗せず' in text
+    assert '無理なく先行し、仕掛けで余計に消耗せず' in text
     assert all(word in text for word in ('単騎Hは想定','前との差','応戦しない場合',
-           '仕掛けを待つ馬','複数馬が連鎖的に動く展開は別想定','脚抜き・砂の抵抗も断定しない'))
+           '仕掛けを待つ馬','複数馬の連鎖は別想定','脚抜き・砂の抵抗も断定しない'))
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.click('#copy')
     page.wait_for_function("document.querySelector('#copyStatus').textContent.includes('コピーしました')")
     assert page.evaluate('navigator.clipboard.readText()')==text
     page.click('#event [data-value=makuri]')
     makuri=forecast(page)
-    assert '後方からまくる馬：位置を上げることと好走は別' in makuri
+    assert '後方からまくる馬：深追いせず、離されすぎないこと' in makuri
     page.click('#shape [data-value=steady]')
     steady=forecast(page)
-    assert '前を捉えきれず' in steady or '追いつけず' in steady
+    assert '追いつけず' in steady or '末脚まで失う' in steady
     page.click('#event [data-value=base]')
     base=forecast(page)
-    assert '複数馬が連鎖的に動く展開は別想定' not in base
+    assert '複数馬の連鎖は別想定' not in base
     print(width, 'px: Tokyo Daishoten, conditional roles, shared premises and clipboard OK')
 
 
