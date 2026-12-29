@@ -1,7 +1,7 @@
 // 予想画面とコピーに共通の読み取り。評価・補正は PaceRatings だけで行う。
 const PaceForecast = (() => {
   const {courses,TB,GOING,CUSHION,observations,raceName}=RaceContext;
-  const groups=['有利な脚質','条件次第','不利な脚質'];
+  const groups=['有利になりやすい脚質','条件次第','不利になりやすい脚質'];
 
   // 共通の余力（例：Sで全脚質が脚をためられる）は脚質差の根拠にしない。
   // 符号が対立する場合や標準をまたぐ幅は保留。加算・順位付けはしない。
@@ -20,6 +20,46 @@ const PaceForecast = (() => {
       names[group].push(row.style+(i===PaceRatings.actorIndex(t.event)?'（動く1頭）':''));
     });
     return {rows,names};
+  }
+
+  // 評価表の符号とは別に、成立条件の確認を要する候補は表示上のみ保留する。
+  // 展開・TBの評価値や補正は変更せず、他馬の余力や位置差を推定しない。
+  function readStyles(t,rows){
+    const names=groups.map(()=>[]);
+    const actor=PaceRatings.actorIndex(t.event);
+    rows.forEach((row,i)=>{
+      let group=direction(row,rows);
+      if(group===0 && (i===actor || (t.bias==='front' && i===3)))group=1;
+      names[group].push(row.style+(i===actor?'（動く1頭）':''));
+    });
+    return groups.map((name,i)=>[name,names[i].join('・')]);
+  }
+
+  function paceLimits(t){
+    if(t.pace==='H' && t.formation==='tanki')
+      return '成立条件の確認：単騎Hは想定。逃げ馬の適性内の速さか、無理をした速さかは未判定。後続の実際の追走負荷と前との差も別に確認する。';
+    if(t.pace==='H')
+      return '成立条件の確認：競合Hは想定。競り合いの長さと、後続がどこまで追走に付き合うかで消耗は変わる。';
+    return '成立条件の確認：隊列・ペース・ラップ構成は想定。逃げ馬の余力と後続との位置差は別に確認する。';
+  }
+
+  function roleChecks(t){
+    const lines=[];
+    if(t.bias==='front'){
+      lines.push('先行：追走に無理がなく、直線まで余力が残る場合に位置の利を活かせる。');
+      lines.push('後方：前が止まりにくい設定では、脚を残すだけでは足りない。仕掛け時の位置差と、前の減速や自身の末脚で届くかを確認。');
+    }
+    if(t.event!=='base'){
+      const actor=t.event==='early'?'中団から押し上げる馬':'後方からまくる馬';
+      lines.push(actor+'：位置を上げることと好走は別。'+
+        (t.pace==='H'?'追走に脚を使いすぎず、離されすぎないことが前提。':'前との差を詰めるための脚が必要。')+
+        (t.shape==='lull'?'緩みで前との差を縮められれば進出の機会になるが、緩むだけでは足りない。':'')+
+        '進出後も余力が残る場合に評価する。');
+      lines.push('逃げ馬：応戦すれば追加の負担が生じる。応戦しない場合は、それまでに残した余力と位置差で判断する。');
+      lines.push('仕掛けを待つ馬（同じ中団・後方も含む）：直後で待てれば余力を保つ機会があるが、離れた位置で待つ馬は届くとは限らない。');
+      lines.push('進出の消耗を評価する対象は動く1頭。同じ脚質の全馬には当てはめない。複数馬が連鎖的に動く展開は別想定として、応戦・位置差・余力を確認する。');
+    }
+    return lines;
   }
 
   // 既存資料のレース名と収録コースの対応だけを使用。保留例や根拠のない類似コースは対象外。
@@ -176,7 +216,7 @@ const PaceForecast = (() => {
     }
     if(clock==='slow')return going+'走破時計がかかるなら、'+load+phase+'に力を使いすぎていないかを見たい。上がりもかかるとは限らず、仕掛けに反応する余力も必要になる。';
     if(clock==='fast')return going+'走破時計が速いなら、楽に位置を保てる基礎スピードが欲しい。'+load+'追走に脚を使えば、'+stretch+risk+'。';
-    if(clock==='standard')return going+'走破時計が標準なら、時計だけでは終盤の余力は読めない。'+(wet?footing+'でも':'')+phase+'の後に脚が続いたかを過去走で確かめたい。';
+    if(clock==='standard')return going+'走破時計が標準なら、時計だけでは終盤の余力は読めない。'+(wet&&dirt?'脚抜き・砂の抵抗も断定しない。':'')+(wet?footing+'でも':'')+phase+'の後に脚が続いたかを過去走で確かめたい。';
     if(wet)return GOING[t.going]+'で足元が滑れば、'+phase+'に余分な力を使い、'+stretch+risk+'。同じ馬場状態での走りを確かめたい。';
     if(t.going==='good')return '良馬場でも時計の出方は一定ではない。'+phase+'で無理をすると、'+stretch+risk+'。';
     return '';
@@ -251,7 +291,9 @@ const PaceForecast = (() => {
     }else if(t.clock==='fast'){
       ability='速い時計に対応して'+finish;
     }
-    const pick=chase&&leads?
+    const pick=t.bias==='front' && t.event!=='base' && good.includes('先行')?
+      '無理なく先行し、仕掛けへの対応で余計に消耗せず、'+path+ground+ability+'馬を評価したい。進出する馬は前との差と進出後の余力が条件になる。':
+      chase&&leads?
       '自分のリズムで運べる逃げ馬に加え、4角で前を射程に入れ、'+path+ground+ability+'中団の馬を評価したい。':
       lead+path+ground+ability+'馬を評価したい。';
     return {reason:opening+question+demand,pick};
@@ -293,13 +335,12 @@ const PaceForecast = (() => {
     const label=RaceContext.outlook(t).label;
     const race=courses[t.course]?.[0]||'コース未設定';
     const {conditions}=environment(t);
-    const basic=basicFlow(t,p);
+    const basic=[...basicFlow(t,p),RaceContext.inputContext,paceLimits(t)];
     const {reason,pick}=synthesis(t,names);
     const course=courseChecks[t.course];
-    const verdicts=groups.map((name,i)=>[name,names[i].join('・')]);
-    const tips=selection(t);
-    if(names[2].length)tips.push('不利な脚質でも、勝負所で動ける機動力や卓越した末脚で好走する場合がある。');
-    if(t.event==='early'||t.event==='makuri')tips.push('進出による消耗は動く1頭だけ。同じ脚質の全馬には当てはめない。');
+    const verdicts=readStyles(t,rows);
+    const tips=[...roleChecks(t),...selection(t)];
+    if(verdicts[2][1])tips.push('不利な脚質でも、勝負所で動ける機動力や卓越した末脚で好走する場合がある。');
     const lullAbility={
       S:'折り合いと再加速の鋭さ。前も脚をためやすく、緩み明けの一瞬の反応で差がつきやすい。',
       M:'追走力と終盤の余力の両立。平均ペースの追走で脚を使いすぎると、中盤で息を入れても再加速した後の伸びを欠きやすい。',
