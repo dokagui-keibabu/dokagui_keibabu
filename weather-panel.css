@@ -1,0 +1,13 @@
+.dk-weather{margin:8px 0 12px;padding:11px 12px;background:#f0f7f4;border:1px solid #b9d0c6;border-radius:8px;color:#183e35;text-align:left;min-width:0}
+.dk-weather[hidden]{display:none}
+.dk-weather h3{font-size:14px;margin:0 0 7px;color:#183e35}
+.dk-weather p{font-size:12px;line-height:1.5;margin:5px 0;overflow-wrap:anywhere}
+.dk-weather-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:0 0 8px}
+.dk-weather-controls label{margin:0;font-size:11px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dk-weather-controls input,.dk-weather-controls button{font:inherit;font-size:13px;min-height:34px;max-width:100%;width:auto;border:1px solid #99b9ac;border-radius:6px;background:white;color:#183e35;padding:5px 8px;box-shadow:none}
+.dk-weather-controls button{cursor:pointer}
+.dk-weather-details{margin:7px 0;padding:0;border:0;background:transparent;color:inherit}
+.dk-weather-details summary{font-size:12px;font-weight:600;cursor:pointer;padding:0}
+.dk-weather-sources{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:7px}
+.dk-weather-sources a{color:#185d4b;text-decoration:underline;font-size:12px}
+.dk-weather .dk-weather-note{font-size:11px;color:#48675d}
