@@ -49,3 +49,9 @@ node --test tests/pace-ratings.test.cjs
 - 開催日や競馬場の実測値、馬場状態、TBを推定する機能ではありません。保存・条件引き継ぎ・分析コピー・評価値に影響しません。取得失敗時は未取得と表示します。
 - 観測点と取得期間、仕様上の制限は [気象入力補助の仕様](_research/weather-input-reference.md) を参照してください。
 - `node --test tests/weather-reference.test.cjs tests/weather-panel.test.cjs` と `python -B tests/weather_panel.py` で検証します。後者は実ブラウザーのオフライン模擬データ検証です。
+
+### 固定構造・馬場参考情報の更新
+
+- 基本構造の評価と序盤・中盤・終盤は `course_tb.html` を原本とする。有利・不利・標準のグループ表示、理由は短く具体的に記載する。通常は `scripts/generate_courses.py` で全ページを生成する。固定構造のみ変更した場合は、既存ガイドのその他の内容を保持して `python -B scripts/refresh_structure.py` で固定断片を再生成できる（`--check` で一致確認）。SEO・コース追加・研究データ変更は対象外。
+- 天気のアイコンは気象庁の日単位の天気文言から表示し、6時間ごとの降水確率を1時間単位に変換しない。手動で参考日を変更するとコース×TBの開催月に反映。初期表示では引継ぎ済みの月を含めて既存条件を維持する。
+- 凍結防止剤の公式発表は `track-notices.js` に対象競馬場・対象日・発表日・区分・URLを登録して表示する。可能性と散布実施は区別。自動収集は未対応で、未登録は未確認。入力値は自動変更しない。
