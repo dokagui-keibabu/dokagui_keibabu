@@ -44,6 +44,8 @@ def check_text(text, context, *, navigation=False):
             continue
         if url.startswith((BASE, 'https://www.googletagmanager.com/gtag/js?')):
             continue
+        if context in ('weather-reference.js', 'weather-panel.js') and urlsplit(url).netloc in {'www.jma.go.jp', 'www.data.jma.go.jp'}:
+            continue
         assert urlsplit(url).netloc in OFFICIAL, (context, url)
 
 

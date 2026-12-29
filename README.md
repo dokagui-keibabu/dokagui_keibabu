@@ -42,3 +42,10 @@ node --test tests/pace-ratings.test.cjs
 - `courses.html`、`courses/*.html`、`courses.css`、`sitemap.xml` を一括生成します。`--check` は書き込まず、不一致・欠落・不要になったページを検出します。URL変更や削除が発生した場合は旧ページの扱いを別途確認します。
 - `tests/course_guides.py` は公開サブパスをローカルで再現し、全登録コースについてツールの選択肢、リンク、固定本文、スマホ・PC幅、JavaScript無効表示、GA4設定、canonical、サイトマップを検査します。外部出典の到達性やGA4の受信は対象外です。
 - マージ後に公開URLと [サイトマップ](https://dokagui-keibabu.github.io/dokagui_keibabu/sitemap.xml) の応答を確認し、Search Console でサイトマップ送信・クロール・インデックス状況を別途確認します。robots.txt はホスト直下の管理対象です。
+
+### 気象情報の入力補助
+
+- コース×TB分析と展開分析（環境設定）の馬場状態欄に、気象庁の予報・近隣観測点の降水量を表示します。対象日は日本時間の今日を初期値とし、手動で変更できます。開催日は自動確認していません。
+- 開催日や競馬場の実測値、馬場状態、TBを推定する機能ではありません。保存・条件引き継ぎ・分析コピー・評価値に影響しません。取得失敗時は未取得と表示します。
+- 観測点と取得期間、仕様上の制限は [気象入力補助の仕様](_research/weather-input-reference.md) を参照してください。
+- `node --test tests/weather-reference.test.cjs tests/weather-panel.test.cjs` と `python -B tests/weather_panel.py` で検証します。後者は実ブラウザーのオフライン模擬データ検証です。

@@ -104,7 +104,7 @@ def overview(key):
 def serve(route):
     # Never fetch analytics or remote sources. Only run the project's own tool.
     url = route.request.url.split('?')[0]
-    for name in ('course_tb.html', 'race-context.js', 'course-synthesis.js', 'research.html'):
+    for name in ('course_tb.html', 'race-context.js', 'course-synthesis.js', 'research.html', 'weather-reference.js', 'weather-panel.js', 'weather-panel.css'):
         if url == LOCAL + name:
             return route.fulfill(path=ROOT / name)
     route.abort()
