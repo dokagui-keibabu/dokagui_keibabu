@@ -67,7 +67,7 @@
 #selectionStatus{margin:0;font-size:14px}
 #result .conditions{color:#345b5a;font-size:13px}
 #result .synthesis{font-size:16px;line-height:1.9;margin:0}
-#result .synthesis strong{display:block;margin-top:10px;color:#0c534d}
+#result .synthesis strong{display:block;margin-bottom:8px;color:#0c534d}
 @media(max-width:360px){.inputs .card{padding:14px}.inputs .segments button{font-size:14px}}
 #resultCard{scroll-margin-top:10px}
 #result .recommend,#result .verdict{font-size:16px;font-weight:700}
@@ -338,8 +338,8 @@ function analyze(){
     <p class="conditions">${esc(f.conditions)}</p><h2>01 ${intro}</h2><p class="lead"><strong>${esc(f.basic[0])}</strong></p>
     ${f.basic.slice(1).map(text=>`<p>${esc(text)}</p>`).join('')}</div>`;
   const impactTitle='今回のレース条件による影響';
-  lines.push('','02 '+impactTitle,f.reason,f.pick);
-  html+=section('02',impactTitle,`<p class="synthesis">${esc(f.reason)}<strong>${esc(f.pick)}</strong></p>`);
+  lines.push('','02 '+impactTitle,f.pick,f.reason);
+  html+=section('02',impactTitle,`<p class="synthesis"><strong>${esc(f.pick)}</strong>${esc(f.reason)}</p>`);
   html+=block('03','脚質別の条件付き評価',[
     ...f.verdicts.map(([k,v],i)=>[k,v,'verdict '+['plus','conditional','minus'][i]]).filter(([,v])=>v),
     ...f.tips.map(text=>['',text,'muted'])

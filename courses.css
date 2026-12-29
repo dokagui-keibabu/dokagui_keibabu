@@ -34,7 +34,9 @@ th{color:#164f49}
 .facts{margin:16px 0}
 .facts th{width:44%;background:#f2f7f6}
 .structure-bias th{width:4em}
-.structure-bias td b{color:#116f69}
+.structure-bias b.plus{color:#116f69}
+.structure-bias b.minus{color:#943d34}
+.structure-bias b.neutral{color:#536b72}
 .nagoya-times{white-space:nowrap}
 .coursepoint{border-top:1px solid #dce8e4;padding-top:15px;margin-top:15px}
 .coursepoint>b{display:block;color:#15544d;margin-bottom:4px}

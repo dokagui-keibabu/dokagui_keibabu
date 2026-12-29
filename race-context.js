@@ -52,7 +52,7 @@ const RaceContext = (() => {
   function raceName({course,raceId}){
     return RACE_OPTIONS[course]?.find(([id])=>id===raceId)?.[1];
   }
-  const inputContext='前提：当日の馬場・TB・基本展開は入力した観測・想定条件。両ツールで共有する条件は独立した裏づけではない。評価はコースの基本構造と区別した条件付き考察。';
+  const inputContext='前提：馬場・TB・展開は入力条件。両ツールの共通条件は独立した裏づけではない。基本構造とは別の考察。';
   const caveat = 'ただし、後続の動き・コース形態・馬場のバイアスによって、有利・不利は変化します。';
   // 基本展開の条件付き考察を有利な条件と不利な条件に分ける。総合点・着順は算出しない。
   const outlooks = {

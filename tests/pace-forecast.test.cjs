@@ -21,12 +21,13 @@ test('東京大賞典: 前有利でも仕掛ける中団と後方は条件付き
   assert.deepEqual(f.verdicts,[
     ['有利になりやすい脚質','先行'],['条件次第','逃げ・中団（動く1頭）・後方'],['不利になりやすい脚質','']
   ]);
-  assert.match(f.pick,/無理なく先行.*進出後の余力/);
+  assert.match(f.pick,/無理なく先行.*長い直線で脚を持続/);
+  assert.match(f.tips.join(''),/進出後の余力/);
   assert.match(f.reason,/脚抜き・砂の抵抗も断定しない/);
   assert.match(f.basic.join(''),/単騎Hは想定.*追走負荷と前との差/);
   assert.match(f.basic.join(''),/独立した裏づけではない/);
-  assert.match(f.tips.join(''),/緩みで前との差を縮められれば/);
-  assert.match(f.tips.join(''),/応戦しない場合.*仕掛けを待つ馬.*複数馬が連鎖的に動く展開は別想定/);
+  assert.match(f.tips.join(''),/緩みで前との差を縮められるか/);
+  assert.match(f.tips.join(''),/応戦しない場合.*仕掛けを待つ馬.*複数馬の連鎖は別想定/);
   assert.equal(f.ref,null);
 });
 test('H一定型とH中緩み型のまくりの条件は区別する',()=>{
@@ -36,7 +37,7 @@ test('H一定型とH中緩み型のまくりの条件は区別する',()=>{
   assert.doesNotMatch(steady.tips.join(''),/緩みで前との差を縮め/);
   assert.notEqual(lull.reason,steady.reason);
   const base=build({...tokyo,event:'base'});
-  assert.doesNotMatch(base.tips.join(''),/複数馬が連鎖的に動く展開/);
+  assert.doesNotMatch(base.tips.join(''),/複数馬の連鎖/);
 });
 test('108通りで従来2軸値、4脚質、仕掛け対象と本文を検証',()=>{
   let n=0;
@@ -47,7 +48,7 @@ test('108通りで従来2軸値、4脚質、仕掛け対象と本文を検証',(
     for(const row of f.rows)assert.equal(f.verdicts.filter(([,v])=>v.includes(row.style)).length,1);
     if(event!=='base'){
       assert.doesNotMatch(f.verdicts[0][1],/動く1頭/);
-      assert.match(f.tips.join(''),/同じ脚質の全馬には当てはめない/);
+      assert.match(f.tips.join(''),/同じ脚質の全馬には適用しない/);
     }
     if(bias==='front')assert.doesNotMatch(f.verdicts[0][1],/後方/);
     assert.doesNotMatch(JSON.stringify(f),/undefined|NaN/);
