@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>当日の馬場傾向｜研究用</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f3;color:#18303a;font:15px/1.65 system-ui,-apple-system,"Hiragino Sans","Noto Sans",sans-serif}header{background:#102a35;color:white;padding:22px 18px}header div{max-width:800px;margin:auto}header small{font-size:12px;color:#a2d8d1;letter-spacing:.12em;font-weight:700}h1{margin:4px 0;font-size:25px}main{max-width:800px;margin:16px auto;padding:0 12px 25px}section{background:white;border:1px solid #d3e0df;border-radius:12px;padding:16px;margin:0 0 12px}h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:0 0 6px}p{margin:5px 0}.muted,small{color:#526b70;font-size:13px}.status{font-weight:700;color:#115c55}.pair,.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{background:#e8f4f1;border-radius:8px;padding:10px;min-width:0}.tile b{font-size:21px;display:block;color:#115c55;font-variant-numeric:tabular-nums}.tile small{display:block}.filters{margin:12px 0}label{font-size:13px;font-weight:700}select,input{font:inherit;max-width:100%}select{display:block;width:100%;border:1px solid #c1cecc;background:white;border-radius:7px;padding:7px;color:#18303a}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border-bottom:1px solid #dce7e4;text-align:left;padding:6px 4px}th{color:#526b70;font-weight:600}td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.group,.news,.race{border-top:1px solid #dce7e4;padding:12px 0}.group:first-child,.news:first-child,.race:first-child{border:0;padding-top:0}.group:last-child,.news:last-child,.race:last-child{padding-bottom:0}.badge{display:inline-block;background:#e8f4f1;border-radius:4px;color:#115c55;font-size:12px;padding:1px 6px;font-weight:700}.notice{background:#f0f4f4;padding:9px;border-radius:6px;margin:9px 0}summary{color:#126b63;font-weight:700;cursor:pointer}a{color:#126b63}#error{color:#a3321d}details{margin-top:8px} @media(max-width:340px){section{padding:12px}th,td{padding:5px 2px}}
+</style></head><body>
+<header><div><small>DOKAGUI KEIBA CLUB / COURSE LAB</small><h1>当日の馬場傾向</h1><p>結果と騎手の見解を分けて確認。</p></div></header>
+<main>
+<section><h2 id="meeting">研究用画面</h2><p id="meta" class="muted"></p><label for="file">研究用JSONを読み込む</label><input id="file" type="file" accept=".json,application/json"><p id="error" role="alert"></p>
+<div class="filters"><label>馬場<select id="surface"><option value="芝">芝</option><option value="ダート">ダート</option><option value="all">すべて</option></select></label><label>表示範囲<select id="cutoff"><option value="13">全レース</option></select></label></div>
+<p id="range" class="muted"></p></section>
+<section><h2>前回開催の参考｜同じ競馬場</h2><div id="previous"></div><p class="muted">日曜は前日土曜、土曜は前週日曜。芝とダートは別集計。前回の傾向を今回のTBとして自動適用しません。</p></section>
+<section><h2>前後の傾向｜公式成績</h2><div id="objective"></div><p class="muted">最初の掲載コーナーの先頭馬は、スタートから逃げた馬とは限りません。4角1〜3番手は公式個体順位で集計し、同順位も含みます。単勝4番人気以下を別集計。TBは自動確定しません。</p></section>
+<section><h2>内外の傾向｜記事・騎手の見解</h2><p id="side" class="status"></p><div id="news"></div><p class="muted">記事は公表時刻と観測日を区別。前日測定値は当日の測定値として扱いません。見解の数は投票集計しません。</p></section>
+<section><h2>レース別の確認</h2><div id="races"></div><p class="muted">前半寄り／中央域／後半寄りは、前半の時計配分を同コース・同馬場の過去分布と比較した暫定区分。一般的なS/M/Hとは別です。前後TBの判断には展開、距離、クラス、馬の能力も影響します。</p></section>
+</main><script>
+const $=id=>document.getElementById(id),bands=['前半寄り','中央域','後半寄り','未分類'];
+const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==null)e.textContent=text;if(cls)e.className=cls;return e;};
+const ratio=(a,b)=>b?a+'/'+b:'—（対象なし）';
+const tile=(title,value)=>{const e=node('div',null,'tile');e.append(node('small',title),node('b',value));return e;};
+function safeLink(url){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}}
+const isInt=x=>Number.isInteger(x)&&x>=0;
+const fields=['races','complete','first_leader_races','first_leader_top3','first_leader_nonfav_races','first_leader_nonfav_top3','last_leader_races','last_leader_top3','changed_leader_races','front_horses','front_top3','other_horses','other_top3','front_nonfav_horses','front_nonfav_top3','top3_horses','top3_rear_half'];
+function validate(s){
+ if(s.schema!=='tb-observations-1'||s.kind!=='official_local'||s.research_only!==true||!/^\d{4}-\d{2}-\d{2}$/.test(s.date)||typeof s.venue!=='string'||!Array.isArray(s.races)||!Array.isArray(s.articles)||!s.views||!isInt(s.historical_position_days)||!isInt(s.historical_position_races))throw Error('スナップショット形式が異なります。');
+ const seen=new Set();
+ for(const r of s.races){if(!isInt(r.race_no)||r.race_no<1||r.race_no>12||seen.has(r.race_no)||r.date!==s.date||r.venue!==s.venue||!['芝','ダート'].includes(r.surface)||!['良','稍重','重','不良'].includes(r.going)||!bands.includes(r.pace?.band)||!isInt(r.allocation?.early_m)||!isInt(r.allocation?.early_ticks)||!safeLink(r.source_url))throw Error('レース情報に不整合があります。');seen.add(r.race_no);}
+ for(const a of s.articles){if(!safeLink(a.url)||typeof a.summary!=='string'||typeof a.publisher!=='string'||typeof a.speaker!=='string'||!Number.isFinite(Date.parse(a.published_at))||!['芝','ダート','両方','未特定'].includes(a.surface)||a.venue!==s.venue)throw Error('記事情報に不整合があります。');}
+ for(let i=1;i<=13;i++){const v=s.views[String(i)];if(!v||!Array.isArray(v.groups)||!Array.isArray(v.race_nos)||!Array.isArray(v.article_indexes)||v.race_nos.some(n=>!seen.has(n)||n>=i)||v.article_indexes.some(n=>!isInt(n)||n>=s.articles.length))throw Error('絞り込み情報に不整合があります。');
+  for(const g of v.groups){if(!fields.every(k=>isInt(g[k]))||!Array.isArray(g.bands)||g.bands.some(b=>!fields.every(k=>isInt(b[k]))||!bands.includes(b.band)))throw Error('集計に不整合があります。');}}
+ const p=s.previous_meeting;
+ if(p){if(p.venue!==s.venue||!['取得済み','一部取得・除外あり','未取得','対象外'].includes(p.status)||!Array.isArray(p.groups)||!Array.isArray(p.races)||!Array.isArray(p.unknown_races))throw Error('前回開催の形式が異なります。');
+  const d=new Date(s.date+'T00:00:00Z'),wd=d.getUTCDay();d.setUTCDate(d.getUTCDate()-(wd===0?1:wd===6?6:0));
+  if(p.date!==(wd===0||wd===6?d.toISOString().slice(0,10):null))throw Error('前回開催日が一致しません。');
+  for(const g of p.groups){if(!['芝','ダート'].includes(g.surface)||!fields.every(k=>isInt(g[k]))||!Array.isArray(g.going_groups)||!Array.isArray(g.bands)||g.bands.some(b=>!fields.every(k=>isInt(b[k]))||!bands.includes(b.band)))throw Error('前回集計に不整合があります。');}
+  for(const r of p.races){if(!isInt(r.race_no)||!['芝','ダート'].includes(r.surface)||!safeLink(r.source_url)||!Array.isArray(r.leaders)||!Array.isArray(r.podium))throw Error('前回レースに不整合があります。');}
+  if(p.weather){const w=p.weather;if(!Array.isArray(w.between)||!Array.isArray(w.missing_dates)||w.source&&!safeLink(w.source.source_url)||w.between.some(r=>r.date>=s.date))throw Error('天候データに不整合があります。');}
+ }
+ return s;
+}
+let data=null;
+function link(url,label){const a=node('a',label);a.href=safeLink(url);a.target='_blank';a.rel='noopener';return a;}
+function drawTable(rows){const t=node('table',null),h=node('tr',null);for(const x of ['前半時計配分','競走数','最初の先頭3着内','3着内のうち4角1〜3番手'])h.append(node('th',x));t.append(h);
+ for(const b of rows){const tr=node('tr',null);for(const x of [b.band,String(b.races),ratio(b.first_leader_top3,b.first_leader_races),ratio(b.front_top3,b.top3_horses)])tr.append(node('td',x));t.append(tr);}return t;}
+function renderGroup(g){
+ const d=node('div',null,'group');d.append(node('h3',g.surface+'・'+g.going+'｜'+g.complete+'/'+g.races+'R確認'));
+ const pair=node('div',null,'pair');pair.append(tile('最初の先頭馬が3着以内',ratio(g.first_leader_top3,g.first_leader_races)),tile('馬券内のうち4角1〜3番手',ratio(g.front_top3,g.top3_horses)));d.append(pair);
+ d.append(node('p','4番人気以下の先頭馬が3着以内：'+ratio(g.first_leader_nonfav_top3,g.first_leader_nonfav_races)));
+ d.append(node('p','馬券内のうち4角で後半の位置：'+ratio(g.top3_rear_half,g.top3_horses)));
+ const e=node('div',null,'notice');e.append(node('p','前後TB：未判定','status'),node('p','上記は当日の観測。ペースと過去の同条件の位置取り成績を照合する必要があります。','muted'));d.append(e);
+ d.append(drawTable(g.bands));
+ const more=node('details',null);more.append(node('summary','母数と4角先頭馬の確認'),node('p','4角1〜3番手の馬自身の3着内：'+ratio(g.front_top3,g.front_horses)+' ／ 4角4番手以下：'+ratio(g.other_top3,g.other_horses)),node('p','4番人気以下・4角1〜3番手の馬自身の3着内：'+ratio(g.front_nonfav_top3,g.front_nonfav_horses)),node('p','4角先頭馬が3着内：'+ratio(g.last_leader_top3,g.last_leader_races)+' ／ 最初と4角の単独先頭が異なる：'+g.changed_leader_races+'R'));d.append(more);return d;
+}
+function sideText(articles,date){const tags=new Set(articles.filter(a=>a.observed_date===date&&a.kind!=='記事掲載の測定値').map(a=>a.side).filter(t=>t!=='方向の言及なし'));
+ if(!articles.length)return '内外TB：未確認（記事なし）';
+ if(!tags.size)return '内外TB：未確認（当日の方向に言及なし）';
+ return '内外TB：未判定｜'+(tags.size>1?'見解が分かれる：':'見解あり：')+[...tags].join('・');
+}
+function renderPrevious(p,allow){
+ const d=$('previous');d.replaceChildren();
+ if(!p||p.status==='対象外'){d.append(node('p',p?'土曜・日曜以外は対象外。':'未取得（前回開催）','status'));return;}
+ d.append(node('h3',p.date+'｜'+p.venue+'競馬場'),node('p',p.status+'・今回のTBは未判定','status'));
+ const gs=p.groups.filter(g=>allow(g.surface));if(!gs.length)d.append(node('p','対象の前回成績なし（別開催日で代用しません）。','muted'));
+ for(const g of gs){const e=node('div',null,'group');e.append(node('h3',g.surface+'｜全'+g.races+'R・位置確認 '+g.complete+'R'),node('p','馬場状態：'+g.going_groups.map(x=>x.going+' '+x.races+'R').join(' ／ '),'muted'));
+ const pair=node('div',null,'pair');pair.append(tile('最初の先頭馬が3着以内',ratio(g.first_leader_top3,g.first_leader_races)),tile('馬券内のうち4角1〜3番手',ratio(g.front_top3,g.top3_horses)));e.append(pair,node('p','4番人気以下の先頭馬が3着以内：'+ratio(g.first_leader_nonfav_top3,g.first_leader_nonfav_races)),node('p','馬券内のうち4角で後半の位置：'+ratio(g.top3_rear_half,g.top3_horses)),drawTable(g.bands));
+ const more=node('details',null);more.append(node('summary','全レースの位置取り・着順'));
+ for(const r of p.races.filter(r=>r.surface===g.surface)){more.append(node('p',r.race_no+'R　'+r.surface+r.distance+'m・'+r.going+'｜'+r.pace.band,'status'));
+ if(r.positions_available)more.append(node('p',(r.first_corner_name||'最初のコーナー')+'先頭：'+r.leaders.map(h=>h.num+'番（'+h.popularity+'人気→'+h.finish+'着）').join('、')),node('p','3着内の4角順位：'+r.podium.map(h=>h.last_corner+'番手（'+h.popularity+'人気）').join('、'),'muted'));else more.append(node('p','位置取り未確認','muted'));
+ more.append(link(r.source_url,'JRA公式結果'));}e.append(more);d.append(e);}
+ if(p.unknown_races.length)d.append(node('p','非集計・未取得：'+p.unknown_races.map(r=>r.race_no+'R').join('、')+'（障害等も含む）','muted'));
+ const w=p.weather;if(!w)return;
+ const e=node('div',null,'group');e.append(node('h3','開催間の天候'),node('p',w.source?w.source.kind+'｜'+w.source.station:'天候観測未取得','status'));
+ const show=(r)=>r.date+'　降水 '+(r.rain_mm===null?'未確認':r.rain_mm+'mm')+' ／ 日照 '+(r.sun_hours===null?'未確認':r.sun_hours+'時間');
+ if(w.reference_day)e.append(node('p','前回開催日（1日全体）：'+show(w.reference_day),'muted'));else e.append(node('p','前回開催日の天候：未確認','muted'));
+ if(w.between.length){e.append(node('p','開催間の日合計：降水 '+(w.total_rain_mm===null?'未確認':w.total_rain_mm+'mm')+' ／ 日照 '+(w.total_sun_hours===null?'未確認':w.total_sun_hours+'時間'),'status'));
+ for(const r of w.between)e.append(node('p',show(r),'muted'));}else e.append(node('p','開催日の間に丸一日はありません。','muted'));
+ e.append(node('p','前回開催日の日合計は最終レース後だけの値ではありません。当日の日合計は使用せず、当日の馬場情報で確認。使用コース・芝管理・散水の変化は別途確認。','muted'));
+ if(w.source)e.append(link(w.source.source_url,'観測元を確認'));d.append(e);
+}
+function render(){
+ const o=$('objective'),news=$('news'),races=$('races');o.replaceChildren();news.replaceChildren();races.replaceChildren();
+ if(!data){renderPrevious(null,()=>true);$('meeting').textContent='研究用画面';$('meta').textContent='実測データは未読み込み。';$('range').textContent='';$('side').textContent='内外TB：未確認';o.append(node('p','前後TB：未確認（確定成績の読み込み待ち）','status'));return;}
+ const sf=$('surface').value,cut=Number($('cutoff').value),v=data.views[String(cut)],allow=s=>sf==='all'||s===sf;
+ $('meeting').textContent=data.date+'　'+data.venue+'競馬場';
+ $('meta').textContent='研究用・確定成績 '+data.races.length+'R ／ 過去の位置取り '+data.historical_position_days+'日 '+data.historical_position_races+'R取得';
+ $('range').textContent=data.reference_only?'当日の確定成績は未取得。前回開催と天候のみ参考表示。':cut===13?'取得時点の確定成績。記事は当日配信分。':cut+'Rより前の成績と発走前に公表された記事のみ（後日取得による回顧用の絞り込み）。'+(v.article_time_unknown?' 発走時刻不明のため記事は非表示。':'');
+ renderPrevious(data.previous_meeting,allow);
+ const gs=v.groups.filter(g=>allow(g.surface));if(!gs.length)o.append(node('p','前後TB：未確認（対象レースなし）','status'));for(const g of gs)o.append(renderGroup(g));
+ const as=v.article_indexes.map(i=>data.articles[i]).filter(a=>allow(a.surface)||a.surface==='両方'||a.surface==='未特定');
+ $('side').textContent=sideText(as,data.date);
+ if(!as.length)news.append(node('p','該当する記事情報なし。','muted'));
+ for(const a of as){const e=node('div',null,'news'),clock=a.published_at.slice(11,16);e.append(node('small',clock+' 配信｜'+a.surface+'｜'+a.publisher),node('p',a.kind+'｜'+a.speaker,'status'),node('p',a.summary));if(a.observed_date!==data.date)e.append(node('p','観測日：'+a.observed_date+'（前日以前）','muted'));e.append(link(a.url,'元記事を読む'));news.append(e);}
+ const rs=data.races.filter(r=>v.race_nos.includes(r.race_no)&&allow(r.surface));
+ if(!rs.length)races.append(node('p','対象レースなし。','muted'));
+ for(const r of rs){const e=node('div',null,'race');e.append(node('h3',r.race_no+'R　'+r.surface+r.distance+'m・'+r.going),node('p',r.allocation.early_m+'m '+(r.allocation.early_ticks/10).toFixed(1)+'秒 ｜ '+r.pace.band+'（'+r.pace.scope+'・'+r.pace.n+'件）','muted'));
+  if(r.positions){const p=r.positions,h=p.runners,lead=h.filter(x=>x.first_corner===1);e.append(node('p',p.first_corner_name+'先頭：'+lead.map(x=>x.num+'番（'+x.popularity+'人気 → '+x.finish+'着）').join('、')),node('p','3着内の4角順位：'+h.filter(x=>x.finish<=3).sort((a,b)=>a.finish-b.finish).map(x=>x.last_corner+'番手（'+x.popularity+'人気）').join('、')));}
+  else e.append(node('p','通過順位：取得・確認できず','muted'));
+  const z=r.historical_positions?.course_going,m=r.historical_positions?.matched;
+  const compare=node('details',null);compare.append(node('summary','過去の位置取り比較（参考）'));
+  for(const [name,x] of [['同コース・同馬場',z],['さらに年齢・クラス・配分区分が一致',m]]){compare.append(node('p',name+'：'+(x?x.status+'（'+x.n+'R / '+x.days+'日）':'未取得')));if(x?.counts)compare.append(node('p','最初の先頭3着内 '+ratio(x.counts.first_leader_top3,x.counts.first_leader_races)+' ／ 馬券内のうち4角1〜3番手 '+ratio(x.counts.front_top3,x.counts.top3_horses),'muted'));}
+  e.append(compare,link(r.source_url,'JRA公式結果'));races.append(e);
+ }
+}
+for(let i=1;i<=12;i++){const e=node('option',i+'Rより前');e.value=String(i);$('cutoff').append(e);}
+$('file').addEventListener('change',async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>5000000)throw Error('ファイルが大きすぎます。');data=validate(JSON.parse(await f.text()));$('error').textContent='';$('cutoff').value='13';render();}catch(e){data=null;$('error').textContent='読み込み不可：'+e.message;render();}});
+$('surface').addEventListener('change',render);$('cutoff').addEventListener('change',render);render();
+</script></body></html>
