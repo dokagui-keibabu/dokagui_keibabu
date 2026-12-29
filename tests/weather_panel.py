@@ -45,13 +45,13 @@ def main(browser):
             page.locator('#track').evaluate('(x)=>x.open=true')
         panel=page.locator('.dk-weather')
         panel.get_by_text('1時間 1.5 mm',exact=False).wait_for()
-        assert '羽田' in panel.inner_text() and '18〜24時 70%' in panel.inner_text()
+        assert '羽田' in panel.inner_text() and '70%' in panel.inner_text() and '18〜24時' in panel.inner_text()
         assert '6.0 mm（6/7日）' in panel.inner_text()
         for width in (320,390,1280):
             page.set_viewport_size({'width':width,'height':820})
             assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         page.locator('.dk-weather input').fill('2026-12-30')
-        panel.get_by_text('前日の予報',exact=False).wait_for()
+        panel.get_by_text('前日 12/29',exact=False).wait_for()
         assert '晴れ' in panel.inner_text()
         page.locator('.dk-weather input').fill('2026-12-28')
         panel.get_by_text('過去日は対象外',exact=False).wait_for()
@@ -64,6 +64,20 @@ def main(browser):
             page.locator('#courseChoice').select_option('nakayama2000')
         panel.get_by_text('船橋（競馬場の実測ではありません）',exact=False).wait_for()
         assert '羽田' not in panel.inner_text() and '未取得' in panel.inner_text()
+        if path=='course_tb.html':
+            page.locator('.dk-weather input').fill('2027-01-04')
+            assert page.locator('#season').input_value()=='1'
+            assert '冬' in page.locator('#season-brief').inner_text()
+            assert '散布する場合あり' in page.locator('.dk-frost-note').inner_text()
+            assert page.locator('#dirt-treatment').input_value()=='未確認'
+            page.locator('.dk-weather input').fill('2027-07-04')
+            assert page.locator('#season').input_value()=='7'
+            assert '夏' in page.locator('#season-brief').inner_text()
+            assert '対象日の散布情報：未確認' in page.locator('.dk-frost-note').inner_text()
+            page.locator('#course').select_option('nakayama2000')
+            assert page.locator('#season').input_value()=='7'
+            assert '野芝' in page.locator('#season-brief').inner_text()
+            assert not page.locator('.dk-frost-note').is_visible()
         assert not errors,errors
         page.close()
 

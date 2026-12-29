@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const api=require('../weather-reference.js');
-const {venueOf,mm,summary,createController}=require('../weather-panel.js');
+const {venueOf,mm,summary,createController,weatherIcon,monthOf}=require('../weather-panel.js');
 test('all 12 shared courses have a mapped forecast and observation location',()=>{
   const context=vm.runInNewContext(fs.readFileSync(__dirname+'/../race-context.js','utf8')+'\nRaceContext.courses');
   assert.equal(Object.keys(context).length,12);
@@ -32,4 +32,10 @@ test('same venue refreshes only on explicit request or date change',async()=>{
   const update=createController({...api,async load(){calls++;return {}; }},view);
   await update('nakayama1200','2026-12-29');await update('nakayama2500','2026-12-29');
   assert.equal(calls,1);await update('nakayama2500','2026-12-29',true);assert.equal(calls,2);
+});
+
+test('天気の実際の文言からアイコンを表示し、未取得を晴れにしない',()=>{
+ assert.equal(weatherIcon('晴れ'),'☀️');assert.equal(weatherIcon('くもり 時々 雨'),'☁️ ☔️');
+ assert.equal(weatherIcon('雪 のち 晴れ'),'❄️ ☀️');assert.equal(weatherIcon(null),'—');
+ assert.equal(monthOf('2027-01-04'),'1');assert.equal(monthOf('2026-12-29'),'12');assert.equal(monthOf(''),null);
 });

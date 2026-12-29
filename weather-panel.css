@@ -11,3 +11,23 @@
 .dk-weather-sources{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:7px}
 .dk-weather-sources a{color:#185d4b;text-decoration:underline;font-size:12px}
 .dk-weather .dk-weather-note{font-size:11px;color:#48675d}
+.dk-weather-forecast,.dk-weather-rainfall{background:#fff;border:1px solid #ccded6;border-radius:9px;padding:9px;margin:8px 0}
+.dk-weather-forecast-head{display:flex;gap:10px;align-items:center}
+.dk-weather-icon{font-size:29px;line-height:1.2;flex:none}
+.dk-weather-forecast-head strong,.dk-weather-rainhead strong{font-size:13px}
+.dk-weather-forecast-head p{margin:2px 0}
+.dk-weather-bands,.dk-weather-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.dk-weather-days{grid-template-columns:repeat(7,minmax(0,1fr))}
+.dk-weather-cell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 1px;border-radius:5px;background:#eaf4ef;color:#183e35;min-width:0}
+.dk-weather-cell span{font-size:10px;white-space:nowrap}
+.dk-weather-cell strong{font-size:13px;white-space:nowrap}
+.dk-weather-cell .dk-weather-dayicon{font-size:16px;line-height:1.15}
+.dk-weather-rainhead{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.dk-weather-rainhead span{font-size:12px;font-weight:700;color:#225f52}
+.dk-weather .dk-weather-caption,.dk-frost-note .dk-weather-caption{color:#48675d;font-size:10px;margin:4px 0 0}
+.dk-frost-note{margin:8px 0;padding:9px 10px;border:1px solid #d7e6eb;border-radius:8px;background:#f1f7fa;color:#244b59;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.dk-frost-note[hidden]{display:none}
+.dk-frost-note p{font-size:12px;margin:5px 0}
+.dk-frost-status{font-weight:700;color:#245f73}
+.season-brief{margin:9px 0;padding:10px 12px;border-radius:8px;background:#f0f7f4;color:#183e35;font-size:13px;line-height:1.6}
+@media(max-width:360px){.dk-weather-days{grid-template-columns:repeat(4,minmax(0,1fr))}}

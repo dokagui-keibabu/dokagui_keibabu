@@ -33,7 +33,17 @@ test('各コースの構造差を反映し、生成ガイドもツール原本�
     const [file]=fs.readdirSync(path.join(root,'courses')).filter(f=>f.startsWith(venue+'-')&&f.endsWith('-'+distance+'.html'));
     const expected=vm.runInContext('structureBias('+JSON.stringify(key)+')',ctx);
     assert.ok(read('courses/'+file).includes('<section>'+expected+'</section>'),key);
-    assert.match(expected,/馬場・展開・能力差は含めない/);
+    assert.match(expected,/コース形態だけの評価/);
+    assert.match(expected,/<h4>有利<\/h4>/);
+    assert.match(expected,/<h4>不利<\/h4>/);
     assert.match(expected,/点数への加算なし/);
+    assert.ok(!expected.includes('<table'));
   }
+});
+
+test('中山ダ1200mは芝スタートの外枠利と内の逃げ馬による例外を説明する',()=>{
+  assert.match(html,/芝を長く走れる外枠はスピードをつけやすい。.*内枠に出脚の速い逃げ馬/);
+  const phases=[...html.matchAll(/<div class="structure-phases">(.*?)<\/div><\/div>/gs)];
+  assert.equal(phases.length,12);
+  for(const p of phases)assert.doesNotMatch(p[0],/を比較する|を検討する|を確認する/);
 });

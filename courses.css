@@ -33,10 +33,17 @@ td,th{text-align:left;padding:9px 6px;vertical-align:top;border-bottom:1px solid
 th{color:#164f49}
 .facts{margin:16px 0}
 .facts th{width:44%;background:#f2f7f6}
-.structure-bias th{width:4em}
-.structure-bias b.plus{color:#116f69}
-.structure-bias b.minus{color:#943d34}
-.structure-bias b.neutral{color:#536b72}
+.structure-bias{display:grid;gap:8px;text-align:left}
+.structure-group{border-radius:8px;padding:9px 12px;background:#f0f7f4;border-left:4px solid #208371}
+.structure-group.minus{background:#fcf1ef;border-left-color:#ba5c50}
+.structure-group h4{margin:0 0 5px;font-size:15px;color:#116f69}
+.structure-group.minus h4{color:#943d34}
+.structure-group ul{margin:0;padding-left:1.1em;font-size:13px;line-height:1.55}
+.structure-group li{margin:4px 0}
+.structure-group strong{font-size:14px}
+.structure-group .degree{font-size:11px;color:#536b72}
+.structure-group .why{font-size:12px}
+.structure-neutral{font-size:12px;margin:0;color:#536b72}
 .nagoya-times{white-space:nowrap}
 .coursepoint{border-top:1px solid #dce8e4;padding-top:15px;margin-top:15px}
 .coursepoint>b{display:block;color:#15544d;margin-bottom:4px}
