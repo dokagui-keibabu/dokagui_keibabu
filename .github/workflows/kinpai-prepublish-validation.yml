@@ -17,11 +17,8 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install playwright==1.62.0
       - run: python -m playwright install --with-deps chromium
-      - name: Generate and verify pages
-        run: |
-          python -B scripts/generate_courses.py
-          python -B scripts/generate_courses.py --check
-          git diff --name-only
+      - name: Check generated pages
+        run: python -B scripts/generate_courses.py --check
       - name: Course guides
         run: python -B tests/course_guides.py
       - name: Publication test
@@ -37,19 +34,40 @@ jobs:
           PY
           fi
           exit "$result"
+      - name: Verify Nakayama Kinpai display and report
+        if: always()
+        run: |
+          PYTHONPATH=tests python - <<'PY'
+          from course_guides import BASE, tab, sync_playwright, shutil
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+              page = tab(browser)
+              for width in (320,390,1280):
+                  page.set_viewport_size({'width':width,'height':820})
+                  page.goto(BASE+'course_tb.html?course=nakayama2000')
+                  page.select_option('#race','nakayamakin')
+                  assert '4番枠以内（馬番1〜4番）' in page.locator('#race-profile').inner_text()
+                  essence=page.locator('#race-profile .race-essence').inner_text()
+                  page.locator('.race-report-link').click()
+                  assert page.url==BASE+'report-nakayama-kinpai.html'
+                  assert page.locator('article .verdict').inner_text()==essence
+                  assert '4番枠以内（馬番1〜4番）' in page.locator('#race-character').inner_text()
+                  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                  page.goto(BASE+'research.html')
+                  assert page.locator('article:has(h2 a[href="report-nakayama-kinpai.html"]) h2 + p').inner_text()==essence
+              browser.close()
+          PY
       - name: Pace tests
         if: always()
         run: node --test tests/pace-ratings.test.cjs
-      - name: Prepare generated public change artifact
+      - name: Prepare public diagnostic artifact
         if: always()
         run: |
           mkdir -p /tmp/kinpai-public
-          git diff --stat > /tmp/kinpai-public/stat.txt
-          git diff -- courses/ courses.html courses.css sitemap.xml > /tmp/kinpai-public/generated.patch
           cp /tmp/publication.log /tmp/kinpai-public/publication.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: kinpai-public-generated-changes
+          name: kinpai-public-validation-log
           path: /tmp/kinpai-public/
           retention-days: 1
