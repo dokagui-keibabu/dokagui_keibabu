@@ -25,7 +25,7 @@ const RaceContext = (() => {
    sonoda1400:[['hyogoGT','兵庫ゴールドトロフィー（JpnIII）'],['hyogoCS','兵庫チャンピオンシップ（JpnII）'],['hyogoJunior','兵庫ジュニアグランプリ（JpnII）']],
    nagoya2000:[['nagoyaDaishoten','名古屋大賞典（JpnIII）']],
    nakayama2500:[["arima","有馬記念（G1）"]],
-   nakayama2000:[["hopeful","ホープフルステークス（G1）"]],
+   nakayama2000:[["hopeful","ホープフルステークス（G1）"],["nakayamakin","中山金杯（G3）"]],
    "nakayama1200": [["capella", "カペラS"]], "chukyo1800": [["cc", "チャンピオンズC"]], "tokyo2400": [["jc", "ジャパンC"], ["derby", "日本ダービー"], ["oaks", "オークス"], ["aoba", "青葉賞"]], "hanshin1600": [["hjf", "阪神JF"], ["asahi", "朝日杯FS"], ["ouka", "桜花賞"], ["tulip", "チューリップ賞"], ["hanshinmare", "阪神牝馬S"]], "kyoto1600": [["milecs", "マイルCS"], ["kyotokin", "京都金杯"], ["milers", "マイラーズC"], ["shinzan", "シンザン記念"], ["daily", "デイリー杯2歳S"]], "kyoto3200": [["tennosho", "天皇賞（春）"]], "urawa2000": [["urawakinen", "浦和記念"]]};
   const TAGS=[
    {name:'内の状態',key:'inside',options:[['none','指定なし'],['rail','内ラチ沿いが極端に伸びる'],['insidebad','内が荒れて伸びない']]},
