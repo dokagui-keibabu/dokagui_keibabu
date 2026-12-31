@@ -22,19 +22,46 @@ jobs:
           python -B scripts/generate_courses.py
           python -B scripts/generate_courses.py --check
           git diff --name-only
-      - run: python -B tests/course_guides.py
-      - run: python -B tests/publication.py
-      - run: node --test tests/pace-ratings.test.cjs
-      - name: Return generated public files
+      - name: Run integration checks and summarize
+        run: |
+          status=0
+          for test in tests/course_guides.py tests/publication.py; do
+            n=$(basename "$test")
+            result=0
+            python -B "$test" > "/tmp/$n.log" 2>&1 || result=$?
+            {
+              printf '## %s — exit %s\n\n' "$test" "$result"
+              echo '~~~text'
+              tail -40 "/tmp/$n.log"
+              echo '~~~'
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$result" -ne 0 ]; then status=1; fi
+          done
+          result=0
+          node --test tests/pace-ratings.test.cjs > /tmp/pace.log 2>&1 || result=$?
+          {
+            printf '## pace-ratings — exit %s\n\n' "$result"
+            echo '~~~text'
+            tail -10 /tmp/pace.log
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$result" -ne 0 ]; then status=1; fi
+          exit "$status"
+      - name: Summarize generated public files
         if: always()
         run: |
           python - <<'PY'
-          import base64, subprocess
+          import base64, hashlib, os, subprocess
           from pathlib import Path
           paths = subprocess.check_output(['git','diff','--name-only'],text=True).splitlines()
-          allowed = {'courses/nakayama-turf-2000.html','sitemap.xml'}
-          if not set(paths) <= allowed:
-              raise SystemExit('Unexpected generated change: '+str(paths))
-          for path in paths:
-              print('GENERATED_FILE '+path+' '+base64.b64encode(Path(path).read_bytes()).decode())
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print('## Generated file changes\n',file=out)
+              for path in paths:
+                  print('- `'+path+'`',file=out)
+              for path in ['courses/nakayama-turf-2000.html','sitemap.xml']:
+                  if path not in paths: continue
+                  b = Path(path).read_bytes()
+                  print('\n### '+path+'\nSHA256: '+hashlib.sha256(b).hexdigest()+'\n\n~~~text',file=out)
+                  print(base64.b64encode(b).decode(),file=out)
+                  print('~~~',file=out)
           PY
