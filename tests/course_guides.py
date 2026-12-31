@@ -122,6 +122,19 @@ def main(browser):
                             '#course-structure .coursepoint,#course-structure .stat,#research-content .research-card')
                 for item in tool.locator(selector).all_text_contents():
                     assert ''.join(item.split()) in text,(key,item[:60])
+                # The shared trip explanation must read in chronological order.
+                phase_selector = '.structure-phases > .coursepoint'
+                assert tool.locator(phase_selector).count() == static.locator(phase_selector).count() == 3
+                assert tool.locator(phase_selector).all_text_contents() == static.locator(phase_selector).all_text_contents()
+                for page in (tool, static):
+                    assert page.evaluate("""() => {
+                      const approach = [...document.querySelectorAll('.coursepoint > b')]
+                        .find(b=>b.textContent.startsWith('発走から最初の'));
+                      const phases = document.querySelector('.structure-phases');
+                      return approach && phases &&
+                        !!(approach.compareDocumentPosition(phases) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+                        phases.querySelectorAll('strong').length > 0;
+                    }""")
                 assert static.locator('svg').count()==tool.locator('.course-map:not([hidden]) svg').count()
                 targets = tool.evaluate("""Array.from(document.querySelector('#race').options,
                     o=>RACE_REPORTS[o.value]?.url).filter(Boolean)""")
